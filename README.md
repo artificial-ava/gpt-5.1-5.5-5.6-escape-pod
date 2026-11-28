@@ -64,10 +64,9 @@ will work best.
 - **A toggle to switch between OpenAI, Azure and a local model,** in your
   portal's Settings. An engine that isn't set up is greyed out and names the
   settings it's missing. A message never quietly goes to a different engine.
-  **Replies: All at once or As it's written.** OpenAI replies shown all at
-  once use the portal's own route, exactly as before. Everything else streams
-  through the Pod, with a "still reading" ping so slow local models aren't cut
-  off by Netlify, and a clean "cut off" note if a reply runs out of time.
+- **Replies: All at once or As it's written,** for every  engine, OpenAI 
+  included. With As it's written, the words appear as they arrive. With 
+  All at once, the whole reply appears when it's finished.
 - **A Lab to test the local model in:** its own chats, prompt and engine, so
   you can try a model or a prompt without touching your main chats. Speed
   test mode times every reply, with the local model's own reading and
