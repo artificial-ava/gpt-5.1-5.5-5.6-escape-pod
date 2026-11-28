@@ -161,7 +161,7 @@ const engineStatus = (engine, canSwitch = true) => ({
   source: 'saved',
   canSwitch,
   memfrags: false,
-  engines: { openai: { configured: true, missing: [] }, azure: { configured: true, missing: [] }, finetune: { configured: false, missing: [] }, local: { configured: true, enabled: true, missing: [] } }
+  engines: { openai: { configured: true, missing: [] }, azure: { configured: true, missing: [] }, local: { configured: true, enabled: true, missing: [] } }
 });
 
 function page({ engine = 'local', storage = {}, warmupAnswer } = {}) {

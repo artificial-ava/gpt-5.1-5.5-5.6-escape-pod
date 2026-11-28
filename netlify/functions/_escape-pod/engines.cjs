@@ -1,7 +1,7 @@
 'use strict';
 
 /**
- * GPT-4o Escape Pod — engine router.
+ * GPT-5.5 & GPT-5.6 Sol Escape Pod — engine router.
  *
  * Decides where a companion's message goes and builds the request for it.
  *
@@ -11,10 +11,11 @@
  *                 Pod, with the request built by the portal's own
  *                 openai-model-config.js (buildResponseRequest), so the model,
  *                 reasoning and verbosity settings are exactly the portal's.
- *   - "azure":    an Azure OpenAI deployment (Chat Completions), with an
- *                 optional backup deployment of the SAME model in another
- *                 region, used only when the main one is busy or failing.
- *   - "finetune": an Azure fine-tuned deployment. One try, no backup.
+ *   - "azure":    an Azure OpenAI deployment (Chat Completions, through
+ *                 Azure's /openai/v1/ address), with an optional backup
+ *                 deployment of the SAME model in another region, used only
+ *                 when the main one is busy or failing. It gets the same
+ *                 reasoning effort and verbosity the portal would send OpenAI.
  *   - "local":    an OpenAI-compatible model server on your own computer
  *                 (for example llama.cpp behind a tunnel). One try, no backup.
  *
@@ -32,9 +33,8 @@
 
 const { shapeForLocal, wellFormedText } = require('./local-shaping.cjs');
 
-const ENGINE_IDS = Object.freeze(['openai', 'azure', 'finetune', 'local']);
+const ENGINE_IDS = Object.freeze(['openai', 'azure', 'local']);
 
-const DEFAULT_AZURE_API_VERSION = '2024-10-21';
 const OPENAI_RESPONSES_URL = 'https://api.openai.com/v1/responses';
 const DEFAULT_MAX_OUTPUT_TOKENS = 4000;
 const AZURE_TIMEOUT_MS = 30000;
@@ -44,14 +44,12 @@ const RETRY_DELAY_MS = 800;
 // "Busy or temporarily broken": worth one more try, then the backup.
 const RETRYABLE_STATUSES = new Set([408, 429, 500, 502, 503, 504]);
 
-// Request fields Azure's Chat Completions API (2024-10-21) does not accept.
-// The deployment in the address replaces `model`.
-const AZURE_UNSUPPORTED_FIELDS = Object.freeze([
-  'model',
-  'prompt_cache_key',
-  'prompt_cache_retention',
-  'store'
-]);
+// Request fields Azure's Chat Completions API does not accept. (`model` is
+// set to the deployment's name.)
+const AZURE_UNSUPPORTED_FIELDS = Object.freeze(['prompt_cache_key', 'prompt_cache_retention', 'store']);
+// Settings Azure may refuse for a given model. If it does, the request is
+// sent once more without that one, and the model uses its own default.
+const AZURE_OPTIONAL_FIELDS = Object.freeze(['reasoning_effort', 'verbosity']);
 // Request fields a local OpenAI-compatible server may not understand.
 const LOCAL_UNSUPPORTED_FIELDS = Object.freeze(['prompt_cache_key', 'prompt_cache_retention', 'store']);
 
@@ -85,59 +83,33 @@ function configuredEngine(env = process.env) {
   return normalizeEngine(setting(env, 'ESCAPE_POD_ENGINE')) || 'openai';
 }
 
-// Accepts an Azure endpoint with or without a trailing slash or /openai(/v1).
+// Keeps only the start of an Azure address (https://<name>.openai.azure.com),
+// so one copied with /openai/v1, a deployment path or a slash on the end
+// still works.
 function normalizeAzureEndpoint(value) {
-  return String(value || '')
-    .trim()
-    .replace(/\/+$/, '')
-    .replace(/\/openai(\/v1)?$/i, '');
+  const text = String(value || '').trim();
+  try {
+    const url = new URL(text);
+    if (url.protocol === 'https:' || url.protocol === 'http:') return url.origin;
+  } catch {}
+  return text.replace(/\/+$/, '').replace(/\/openai(\/v1)?$/i, '');
 }
 
 function azureConfig(env = process.env, prefix = 'AZURE_OPENAI', defaults = {}) {
   const endpoint = normalizeAzureEndpoint(setting(env, `${prefix}_ENDPOINT`));
   const apiKey = setting(env, `${prefix}_API_KEY`);
   const deployment = setting(env, `${prefix}_DEPLOYMENT`) || defaults.deployment || '';
-  const apiVersion =
-    setting(env, `${prefix}_API_VERSION`) ||
-    setting(env, 'AZURE_OPENAI_API_VERSION') ||
-    DEFAULT_AZURE_API_VERSION;
   const missing = [
     endpoint ? '' : `${prefix}_ENDPOINT`,
     apiKey ? '' : `${prefix}_API_KEY`,
     deployment ? '' : `${prefix}_DEPLOYMENT`
   ].filter(Boolean);
-  return { endpoint, apiKey, deployment, apiVersion, missing, configured: missing.length === 0 };
+  return { endpoint, apiKey, deployment, missing, configured: missing.length === 0 };
 }
 
 // The optional second deployment of the SAME model in another region.
 function azureBackupConfig(env = process.env) {
   return azureConfig(env, 'AZURE_OPENAI_BACKUP');
-}
-
-// The fine-tuned deployment. AZURE_FINETUNE_DEPLOYMENT is also the name the
-// fine-tune switch creates and deletes, so both always agree; unset, both
-// use DEFAULT_FINETUNE_DEPLOYMENT.
-// It uses AZURE_FINETUNE_API_VERSION if set, else the main Azure version.
-const DEFAULT_FINETUNE_DEPLOYMENT = 'escape-pod-finetune';
-
-function finetuneConfig(env = process.env) {
-  return azureConfig(env, 'AZURE_FINETUNE', { deployment: DEFAULT_FINETUNE_DEPLOYMENT });
-}
-
-// The Azure resource's name, read from its endpoint
-// (https://<name>.openai.azure.com, .cognitiveservices.azure.com or
-// .services.ai.azure.com). '' when the address isn't one of those. Usually the
-// same as the resource's name, but Azure lets it differ; FINETUNE_ACCOUNT
-// wins when set.
-const AZURE_ENDPOINT_HOSTS = /^([a-z0-9][a-z0-9-]*)\.(?:openai\.azure\.com|cognitiveservices\.azure\.com|services\.ai\.azure\.com)$/i;
-
-function accountFromEndpoint(endpoint) {
-  try {
-    const match = AZURE_ENDPOINT_HOSTS.exec(new URL(String(endpoint || '').trim()).hostname);
-    return match ? match[1] : '';
-  } catch {
-    return '';
-  }
 }
 
 function localEnabled(env) {
@@ -202,7 +174,6 @@ function hostOf(url) {
 function publicStatus(env = process.env) {
   const azure = azureConfig(env);
   const backup = azureBackupConfig(env);
-  const finetune = finetuneConfig(env);
   const local = localConfig(env);
   return {
     engine: configuredEngine(env),
@@ -219,12 +190,6 @@ function publicStatus(env = process.env) {
         ? { configured: true, deployment: backup.deployment, host: hostOf(backup.endpoint) }
         : { configured: false }
     },
-    finetune: {
-      configured: finetune.configured,
-      deployment: finetune.deployment,
-      host: hostOf(finetune.endpoint),
-      missing: finetune.missing
-    },
     local: {
       configured: local.configured,
       enabled: local.enabled,
@@ -237,7 +202,8 @@ function publicStatus(env = process.env) {
 
 // ── Building a request ─────────────────────────────────────────────────────
 
-// The portal sends [{ role, content }, …]. Returns a Chat Completions body.
+// The portal sends [{ role, content }, …]. Returns the local model's Chat
+// Completions body (Azure's is azureBody, below).
 function chatBody(messages, env = process.env) {
   if (!Array.isArray(messages)) {
     throw new EngineError('invalid_messages', 'messages must be an array', 400);
@@ -264,12 +230,33 @@ function requestBody(target, payload = {}, env = process.env, deps = {}) {
   if (!Array.isArray(payload.messages)) {
     throw new EngineError('invalid_messages', 'messages must be an array', 400);
   }
+  if (target.engine === 'azure') return azureBody(payload, env, deps);
   if (target.engine !== 'openai') return chatBody(payload.messages, env);
   const build = deps.buildResponseRequest || loadPortalModelConfig().buildResponseRequest;
   return build(
     { messages: payload.messages, reasoningEffort: payload.reasoningEffort, verbosity: payload.verbosity },
     env
   );
+}
+
+// Azure's body. GPT-5.5 and GPT-5.6 Sol take max_completion_tokens (the cap
+// includes their hidden reasoning, as it does on OpenAI), and get the same
+// reasoning effort and verbosity the portal would send OpenAI: its own
+// openai-model-config.js works them out from OPENAI_MODEL and the menu
+// choice, so a model without them gets neither. Without that file, neither
+// is sent.
+function azureBody(payload, env = process.env, deps = {}) {
+  const body = { messages: payload.messages, max_completion_tokens: maxOutputTokens(env) };
+  let portal = null;
+  try {
+    const build = deps.buildResponseRequest || loadPortalModelConfig().buildResponseRequest;
+    portal = build({ messages: [], reasoningEffort: payload.reasoningEffort, verbosity: payload.verbosity }, env);
+  } catch {
+    portal = null;
+  }
+  if (portal?.reasoning?.effort) body.reasoning_effort = String(portal.reasoning.effort);
+  if (portal?.text?.verbosity) body.verbosity = String(portal.text.verbosity);
+  return body;
 }
 
 function openaiTarget(env) {
@@ -290,20 +277,20 @@ function openaiTarget(env) {
   };
 }
 
-function azureTarget(config, route, engine = 'azure') {
+// Azure's /openai/v1/ address: the deployment's name goes in `model`, and no
+// api-version is needed.
+function azureTarget(config, route) {
   return {
-    engine,
+    engine: 'azure',
     protocol: 'chat',
     route,
     deployment: config.deployment,
     timeoutMs: AZURE_TIMEOUT_MS,
-    url:
-      `${config.endpoint}/openai/deployments/${encodeURIComponent(config.deployment)}` +
-      `/chat/completions?api-version=${encodeURIComponent(config.apiVersion)}`,
+    url: `${config.endpoint}/openai/v1/chat/completions`,
     headers: { 'Content-Type': 'application/json', 'api-key': config.apiKey },
     backup: null,
     prepareBody(body) {
-      const next = { ...body };
+      const next = { ...body, model: config.deployment };
       for (const field of AZURE_UNSUPPORTED_FIELDS) delete next[field];
       return next;
     }
@@ -364,11 +351,6 @@ function engineTarget(engine, env = process.env) {
     if (!config.configured) throw notConfigured('local', 'The local model', config.missing);
     return localTarget(config);
   }
-  if (id === 'finetune') {
-    const config = finetuneConfig(env);
-    if (!config.configured) throw notConfigured('finetune', 'The fine-tune', config.missing);
-    return azureTarget(config, 'primary', 'finetune');
-  }
   const config = azureConfig(env);
   if (!config.configured) throw notConfigured('azure', 'Azure', config.missing);
   const target = azureTarget(config, 'primary');
@@ -420,14 +402,6 @@ function localUnreachable(detail = '') {
   });
 }
 
-function finetuneWaking() {
-  return jsonResponse(409, {
-    error: 'The fine-tune is still waking up (it takes a few minutes). Try again in a moment.',
-    errorCode: 'finetune_waking',
-    engine: 'finetune'
-  });
-}
-
 async function discardBody(response) {
   try {
     await response?.body?.cancel?.();
@@ -441,17 +415,18 @@ const pause = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
  * Sends a Chat Completions request to `target`.
  *   - local: one try. No answer, or the tunnel's own 502/503/504, becomes a
  *     plain "isn't answering" message.
- *   - finetune: one try. Azure's "not there yet" answers (404, or 400
- *     BadRequestForDependentService) become "still waking up".
- *     `options.onFinetuneAnswered` is called after a successful answer.
  *   - azure and openai: try; if busy or failing (408/429/5xx), wait briefly
  *     and try once more; if it still fails and a backup is set up (Azure
  *     only), try the backup. A timeout skips the second try and goes
  *     straight to the backup.
+ *   - azure: if Azure refuses reasoning_effort or verbosity (a 400 naming
+ *     it), the same request goes once more without it, so the model uses its
+ *     own default. `options.onSettingsDropped(fields)` hears which.
  * Never switches engine or model. Returns { response, target }, where target
  * is the one that answered (or the last one tried).
  */
-async function sendChat(target, body, options = {}) {
+async function sendChat(target, firstBody, options = {}) {
+  let body = firstBody;
   const fetcher = options.fetcher || fetchWithTimeout;
   const retryDelayMs = options.retryDelayMs ?? RETRY_DELAY_MS;
   const wait = options.wait || pause;
@@ -472,26 +447,6 @@ async function sendChat(target, body, options = {}) {
     }
   }
 
-  if (target.engine === 'finetune') {
-    const response = await fetcher(target.url, init(), timeoutMs);
-    let waking = response.status === 404;
-    if (response.status === 400) {
-      const detail = await response
-        .clone()
-        .json()
-        .catch(() => ({}));
-      waking = detail?.error?.code === 'BadRequestForDependentService';
-    }
-    if (waking) {
-      await discardBody(response);
-      return { response: finetuneWaking(), target };
-    }
-    if (response.ok && typeof options.onFinetuneAnswered === 'function') {
-      await Promise.resolve(options.onFinetuneAnswered()).catch(() => {});
-    }
-    return { response, target };
-  }
-
   const attempts = [target, target, ...(target.backup ? [target.backup] : [])];
   let lastResponse = null;
   let lastTarget = target;
@@ -508,6 +463,16 @@ async function sendChat(target, body, options = {}) {
         requestInit(current, body, options.signal),
         options.timeoutMs || current.timeoutMs
       );
+      const refused = current.engine === 'azure' && response.status === 400 ? await refusedSettings(response, body) : [];
+      if (refused.length) {
+        // Same attempt again, without what Azure refused (once per field).
+        body = { ...body };
+        for (const field of refused) delete body[field];
+        if (typeof options.onSettingsDropped === 'function') options.onSettingsDropped(refused);
+        await discardBody(response);
+        index -= 1;
+        continue;
+      }
       if (!RETRYABLE_STATUSES.has(response.status) || index === attempts.length - 1) {
         await discardBody(lastResponse);
         return { response, target: current };
@@ -527,6 +492,17 @@ async function sendChat(target, body, options = {}) {
   }
   if (lastResponse) return { response: lastResponse, target: lastTarget };
   throw lastError || new Error('Chat request failed');
+}
+
+// Which of Azure's optional settings a 400 answer refuses ([] if none).
+async function refusedSettings(response, body) {
+  const data = await response
+    .clone()
+    .json()
+    .catch(() => ({}));
+  const param = String(data?.error?.param || '');
+  const message = String(data?.error?.message || '');
+  return AZURE_OPTIONAL_FIELDS.filter((field) => body[field] !== undefined && (param === field || message.includes(field)));
 }
 
 // ── Answers for the browser ────────────────────────────────────────────────
@@ -570,21 +546,19 @@ function publicMetadata(target, responseModel = '') {
 
 module.exports = {
   ENGINE_IDS,
-  DEFAULT_AZURE_API_VERSION,
   AZURE_UNSUPPORTED_FIELDS,
+  AZURE_OPTIONAL_FIELDS,
   LOCAL_UNSUPPORTED_FIELDS,
   EngineError,
   normalizeEngine,
   configuredEngine,
   azureConfig,
   azureBackupConfig,
-  finetuneConfig,
-  DEFAULT_FINETUNE_DEPLOYMENT,
-  accountFromEndpoint,
   localConfig,
   maxOutputTokens,
   publicStatus,
   chatBody,
+  azureBody,
   requestBody,
   engineTarget,
   requestInit,

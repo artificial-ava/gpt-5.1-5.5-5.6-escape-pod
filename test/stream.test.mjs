@@ -14,17 +14,12 @@ const { handleStream } = require('../netlify/functions/_escape-pod/stream-handle
 const AZURE = {
   AZURE_OPENAI_ENDPOINT: 'https://main-region.example',
   AZURE_OPENAI_API_KEY: 'test-azure-key',
-  AZURE_OPENAI_DEPLOYMENT: 'companion-4o'
+  AZURE_OPENAI_DEPLOYMENT: 'companion-sol'
 };
 const BACKUP = {
   AZURE_OPENAI_BACKUP_ENDPOINT: 'https://other-region.example',
   AZURE_OPENAI_BACKUP_API_KEY: 'test-backup-key',
-  AZURE_OPENAI_BACKUP_DEPLOYMENT: 'companion-4o-backup'
-};
-const FINETUNE = {
-  AZURE_FINETUNE_ENDPOINT: 'https://finetune-region.example',
-  AZURE_FINETUNE_API_KEY: 'test-finetune-key',
-  AZURE_FINETUNE_DEPLOYMENT: 'companion-ft'
+  AZURE_OPENAI_BACKUP_DEPLOYMENT: 'companion-sol-backup'
 };
 const LOCAL = {
   LOCAL_MODEL_URL: 'https://home-computer.example',
@@ -123,7 +118,7 @@ test('words stream through: who answered, the words, then done', async () => {
   );
   assert.equal(out.words, 'Hello there');
   assert.equal(out.names[0], 'meta');
-  assert.deepEqual(out.events[0].data, { engine: 'azure', route: 'primary', deployment: 'companion-4o', model: '' });
+  assert.deepEqual(out.events[0].data, { engine: 'azure', route: 'primary', deployment: 'companion-sol', model: '' });
   assert.deepEqual(out.events.at(-1), { event: 'done', data: { model: 'test-model', finishReason: 'stop' } });
 });
 
@@ -237,15 +232,6 @@ test('the Mac being off arrives as one clear error, not a broken reply', async (
   }
 });
 
-test('a fine-tune still waking up says so', async () => {
-  const { fetcher } = fakeEngine([json(404, { error: { code: 'DeploymentNotFound' } })]);
-  const out = await collect(
-    createReplyStream({ target: engines.engineTarget('finetune', FINETUNE), body, fetcher, ...FAST })
-  );
-  assert.equal(out.events[0].data.errorCode, 'finetune_waking');
-  assert.equal(out.events[0].data.status, 409);
-});
-
 test('Azure’s content filter refusal keeps its message and code', async () => {
   const { fetcher } = fakeEngine([
     json(400, { error: { code: 'content_filter', message: 'The response was filtered.' } })
@@ -263,9 +249,18 @@ test('Azure’s content filter refusal keeps its message and code', async () => 
 test('a provider rejecting the Pod’s key arrives as 502, never 401', async () => {
   const { fetcher } = fakeEngine([json(401, { error: { message: 'Access denied' } })]);
   const out = await collect(
-    createReplyStream({ target: engines.engineTarget('finetune', FINETUNE), body, fetcher, ...FAST })
+    createReplyStream({ target: engines.engineTarget('azure', AZURE), body, fetcher, wait: noWait, ...FAST })
   );
   assert.equal(out.events[0].data.status, 502);
+});
+
+test('when Azure refuses a setting, the reply still comes, and the first event says what was left out', async () => {
+  const refused = json(400, { error: { code: 'unsupported_value', param: 'verbosity', message: 'Unsupported value' } });
+  const { fetcher } = fakeEngine([refused, { parts: [chunk('Hi'), finishChunk, 'data: [DONE]\n\n'] }]);
+  const asked = { ...body, reasoning_effort: 'high', verbosity: 'low' };
+  const out = await collect(createReplyStream({ target: engines.engineTarget('azure', AZURE), body: asked, fetcher, wait: noWait, ...FAST }));
+  assert.equal(out.words, 'Hi');
+  assert.deepEqual(out.events[0].data.settingsDropped, ['verbosity']);
 });
 
 test('Azure unreachable with no backup: a clear error', async () => {
@@ -388,12 +383,12 @@ test('bad requests get a clear 400', async () => {
 // ── OpenAI (Responses format) ──────────────────────────────────────────────
 
 const portalConfig = require('./fixtures/ellivien/openai-model-config.js');
-const OPENAI = { OPENAI_API_KEY: 'test-openai-key', OPENAI_MODEL: 'gpt-4o-2024-11-20', ESCAPE_POD_ENGINE: 'openai' };
+const OPENAI = { OPENAI_API_KEY: 'test-openai-key', OPENAI_MODEL: 'gpt-5.6-sol', ESCAPE_POD_ENGINE: 'openai' };
 const ev = (type, fields = {}) => `event: ${type}\ndata: ${JSON.stringify({ type, ...fields })}\n\n`;
 const openaiWords = (...words) => [
-  ev('response.created', { response: { model: 'gpt-4o-2024-11-20', status: 'in_progress' } }),
+  ev('response.created', { response: { model: 'gpt-5.6-sol', status: 'in_progress' } }),
   ...words.map((delta) => ev('response.output_text.delta', { delta })),
-  ev('response.completed', { response: { model: 'gpt-4o-2024-11-20', status: 'completed' } })
+  ev('response.completed', { response: { model: 'gpt-5.6-sol', status: 'completed' } })
 ];
 const openaiOptions = (fetcher) => ({ env: OPENAI, fetcher, buildResponseRequest: portalConfig.buildResponseRequest, wait: noWait, ...FAST });
 
@@ -405,7 +400,7 @@ test('OpenAI streams through the Pod, built exactly as the portal would build it
   );
   const out = await collect(response.body);
   assert.equal(out.words, 'Hello from OpenAI');
-  assert.deepEqual(out.events.at(-1), { event: 'done', data: { model: 'gpt-4o-2024-11-20', finishReason: 'stop' } });
+  assert.deepEqual(out.events.at(-1), { event: 'done', data: { model: 'gpt-5.6-sol', finishReason: 'stop' } });
   assert.equal(log.calls[0].url, 'https://api.openai.com/v1/responses');
   assert.equal(log.calls[0].headers.Authorization, 'Bearer test-openai-key');
   const expected = portalConfig.buildResponseRequest({ messages: MESSAGES, reasoningEffort: 'medium', verbosity: 'high' }, OPENAI);
@@ -418,7 +413,7 @@ test('OpenAI: stopping at the reply-length limit is reported, with the words kep
       parts: [
         ev('response.output_text.delta', { delta: 'A long story that' }),
         ev('response.incomplete', {
-          response: { model: 'gpt-4o-2024-11-20', status: 'incomplete', incomplete_details: { reason: 'max_output_tokens' } }
+          response: { model: 'gpt-5.6-sol', status: 'incomplete', incomplete_details: { reason: 'max_output_tokens' } }
         })
       ]
     }
@@ -552,12 +547,12 @@ test('the Netlify function file hands every request to the handler', async () =>
   assert.equal(response.status, 405);
 });
 
-test('an Azure, fine-tune or local stream that breaks off partway is marked cut off, not finished', async () => {
+test('an Azure or local stream that breaks off partway is marked cut off, not finished', async () => {
   const env = {
     ESCAPE_POD_ENGINE: 'azure',
     AZURE_OPENAI_ENDPOINT: 'https://main-region.example',
     AZURE_OPENAI_API_KEY: 'test-azure-key',
-    AZURE_OPENAI_DEPLOYMENT: 'companion-4o'
+    AZURE_OPENAI_DEPLOYMENT: 'companion-sol'
   };
   const broken = `data: ${JSON.stringify({ choices: [{ delta: { content: 'Half a ' } }] })}\n\n`;
   const send = (body) =>

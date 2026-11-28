@@ -22,7 +22,7 @@ const LOCAL = {
 const AZURE = {
   AZURE_OPENAI_ENDPOINT: 'https://main-region.example',
   AZURE_OPENAI_API_KEY: 'test-azure-key',
-  AZURE_OPENAI_DEPLOYMENT: 'companion-4o'
+  AZURE_OPENAI_DEPLOYMENT: 'companion-sol'
 };
 // A Password + KV portal whose saved choice is Azure, with no store set up
 // (so the setting decides).
@@ -82,9 +82,12 @@ test("the Lab's engine choice is refused on a basic portal, signed out, or for a
   const signedOut = await handleStream(ask({ messages: MESSAGES, engine: 'local' }, { signedIn: false }), { env: ENV, fetcher: async () => words() });
   assert.equal(signedOut.status, 401);
 
-  const notSetUp = await handleStream(ask({ messages: MESSAGES, engine: 'finetune' }), { env: ENV, fetcher: async () => words() });
+  const notSetUp = await handleStream(ask({ messages: MESSAGES, engine: 'azure' }), { env: { ...ENV, AZURE_OPENAI_API_KEY: '' }, fetcher: async () => words() });
   assert.equal(notSetUp.status, 503);
-  assert.match((await notSetUp.json()).error, /AZURE_FINETUNE/);
+  assert.match((await notSetUp.json()).error, /AZURE_OPENAI_API_KEY/);
+
+  const finetune = await handleStream(ask({ messages: MESSAGES, engine: 'finetune' }), { env: ENV, fetcher: async () => words() });
+  assert.equal(finetune.status, 400, 'the fine-tune is not an engine here');
 
   const unknown = await handleStream(ask({ messages: MESSAGES, engine: 'gpt-4o-mini' }), { env: ENV, fetcher: async () => words() });
   assert.equal(unknown.status, 400, 'an engine name, never a model ID');
@@ -108,7 +111,7 @@ test('every engine that isn’t set up names its missing settings, OpenAI includ
   const status = engines.publicStatus({});
   assert.deepEqual(status.openai.missing, ['OPENAI_API_KEY']);
   assert.ok(status.azure.missing.length > 0);
-  assert.ok(status.finetune.missing.length > 0);
+  assert.equal(status.finetune, undefined);
   assert.deepEqual(engines.publicStatus({ OPENAI_API_KEY: 'k' }).openai, { configured: true, missing: [] });
 });
 

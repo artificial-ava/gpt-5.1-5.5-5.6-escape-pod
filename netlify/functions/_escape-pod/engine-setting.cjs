@@ -1,7 +1,7 @@
 'use strict';
 
 /**
- * GPT-4o Escape Pod — which engine the companion's replies use.
+ * GPT-5.5 & GPT-5.6 Sol Escape Pod — which engine the companion's replies use.
  *
  *   - Password + KV portal: the choice made in Settings, saved in the
  *     portal's Cloudflare store so every device follows it. Until something
@@ -73,7 +73,7 @@ async function writeEngineSetting(value, env = process.env, deps = {}) {
   if (!engine) {
     throw new engines.EngineError(
       'invalid_engine',
-      'The engine must be "openai", "azure", "finetune" or "local".',
+      'The engine must be "openai", "azure" or "local".',
       400
     );
   }

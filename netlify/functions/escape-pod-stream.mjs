@@ -1,6 +1,6 @@
 // netlify/functions/escape-pod-stream.mjs
-// GPT-4o Escape Pod: streams a reply from OpenAI, Azure, the Azure fine-tune
-// or a local model. OpenAI replies shown all at once keep using the portal's
+// GPT-5.5 & GPT-5.6 Sol Escape Pod: streams a reply from OpenAI, Azure or a local
+// model. OpenAI replies shown all at once keep using the portal's
 // own openai-proxy.
 // The work is in _escape-pod/stream-handler.cjs.
 import { createRequire } from 'node:module';

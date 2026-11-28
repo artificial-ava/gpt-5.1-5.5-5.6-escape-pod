@@ -1,5 +1,5 @@
-Cloudflare Worker route for the GPT-4o Escape Pod's saved settings
-==================================================================
+Cloudflare Worker route for the GPT-5.5 & GPT-5.6 Sol Escape Pod's saved settings
+==================================================================================
 
 Merge the block below into the existing Ellivien Worker's authenticated
 `/api/*` handler, inside its `try { … }`, next to the thread routes (the same
@@ -11,15 +11,16 @@ path.
 This is not a complete Worker. It does not create a Worker, namespace,
 binding or credential.
 
-It stores two small JSON values in the existing PORTAL_STORAGE namespace:
+It stores one small JSON value in the existing PORTAL_STORAGE namespace:
   escape-pod-engine    the engine chosen in Settings
-  escape-pod-finetune  the fine-tune switch's timer
+(If your Worker already has the GPT-4o Escape Pod's version of this route,
+it works as it is; you don't need to change it.)
 Only the Pod's Netlify functions call this route, server to server, with the
 same sync token the portal's sync proxy uses.
 
 --- merge from here ---
 
-      const escapePodMatch = url.pathname.match(/^\/api\/escape-pod\/(engine|finetune)$/);
+      const escapePodMatch = url.pathname.match(/^\/api\/escape-pod\/(engine)$/);
       if (escapePodMatch) {
         const escapePodKey = `escape-pod-${escapePodMatch[1]}`;
 

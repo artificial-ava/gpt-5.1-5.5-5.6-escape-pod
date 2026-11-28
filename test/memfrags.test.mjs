@@ -37,7 +37,7 @@ test('a portal without MemFrags is untouched: the Pod’s own hooks don’t load
   const source = readFileSync(new URL('../netlify/functions/_escape-pod/hooks.cjs', import.meta.url), 'utf8');
   assert.doesNotMatch(source, /require\(/, 'the hooks file as shipped loads nothing');
   const messages = chat('Hi, how is Robin?');
-  for (const engine of ['openai', 'azure', 'finetune', 'local']) {
+  for (const engine of ['openai', 'azure', 'local']) {
     assert.equal(await defaultHooks.prepareMessages(messages, { engine }), messages);
   }
 });
@@ -48,11 +48,11 @@ test('connected but with no MemFrags code or an empty library, nothing changes',
   assert.equal(withMemFrags(messages, { engine: 'azure', fragments: [], memfrags }), messages);
 });
 
-// ── OpenAI, Azure and the fine-tune: exactly MemFrags' way ─────────────────
+// ── OpenAI and Azure: exactly MemFrags' way ────────────────────────────────
 
-test('OpenAI, Azure and the fine-tune get exactly what MemFrags’ own proxy code makes', () => {
+test('OpenAI and Azure get exactly what MemFrags’ own proxy code makes', () => {
   for (const messages of [chat('Have you heard from Robin?'), chat('Hello', 'Hi!', 'Sun-Ray and Rob say hi'), chat('Nothing to match here')]) {
-    for (const engine of ['openai', 'azure', 'finetune']) {
+    for (const engine of ['openai', 'azure']) {
       assert.deepEqual(withMemFrags(messages, { engine, fragments: LIBRARY, memfrags }), memfragsOwnWay(messages));
     }
   }

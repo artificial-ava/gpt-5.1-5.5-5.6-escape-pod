@@ -1,4 +1,4 @@
-# Install the GPT-4o Escape Pod with your coding AI
+# Install the GPT-5.5 & GPT-5.6 Sol Escape Pod with your coding AI
 
 This guide is for the coding AI doing the work. The portal owner should not
 have to merge code or set up infrastructure by hand.
@@ -31,12 +31,14 @@ Escape Pod–specific secret.
    where it stores chats, and which model and engine it uses today.
 3. Explain to the owner which files you'll add or change and what each
    engine will need from them (keys, an Azure resource, a computer for the
-   local model).
+   local model). If the portal already has the GPT-4o Escape Pod, this Pod
+   replaces its files; the nine `index.html` edits and the Worker route stay
+   as they are.
 4. Make a recoverable backup, branch or copy.
 5. Preserve the owner's model, prompt, sign-in, hosting, chats, interface and
    anything unrelated.
-6. Don't deploy, publish, deploy the Worker, create Azure resources, start a
-   fine-tuning job or spend money without the owner's explicit approval.
+6. Don't deploy, publish, deploy the Worker, create Azure resources or spend
+   money without the owner's explicit approval.
 
 Never copy real keys, passwords, Worker URLs, account or resource IDs, email
 addresses, prompts, companion names or conversations into this repository, a
@@ -60,13 +62,10 @@ Optional:
 
 - **MemFrags** (only if the portal already has it working): follow
   `integrations/memfrags/README.md`.
-- **PulseTap:** nothing to install; see `integrations/pulsetap/README.md`.
-- **Azure:** walk the owner through `docs/azure.md`, after steps 1 to 6 of
-  Ellivien's Azure guide. Don't follow that guide's Part Two: the Pod
-  replaces it.
-- **The fine-tune's Wake / Sleep switch:** walk the owner through
-  `docs/finetune-switch.md` in their own Azure account. Don't create Azure
-  resources, role assignments or secrets for them.
+- **Azure:** walk the owner through `docs/azure.md` in their own Azure
+  account. Make sure `OPENAI_MODEL` names the same model as their Azure
+  deployment (`gpt-5.5` or `gpt-5.6-sol`), since it decides the reasoning
+  effort and verbosity Azure is sent.
 - **A local model:** walk the owner through `docs/local-model.md` on their
   own computer.
 - **Three-Tier Context** isn't connected to the Pod's engines yet. Don't try
@@ -84,14 +83,12 @@ Don't call the install complete because the tests pass. Ordinary OpenAI
 chat, each engine the owner set up, sign-in, and thread sync on two devices
 must all be checked together.
 
-## Fine-tune costs
+## Azure costs
 
-Azure bills a fine-tuned deployment by the hour while it exists. The Pod's
-Wake / Sleep switch creates it on Wake and deletes it after it's been quiet
-or the day's minutes run out, but only once its settings are in place. Before
-the owner wakes it the first time, make sure they know the hourly price for
-their region and the daily minutes they've set (`FINETUNE_DAILY_MINUTES`,
-30 by default).
+Azure bills each message by its tokens, and the models' hidden reasoning is
+billed as output, so a higher Reasoning effort costs more. Before the owner
+starts, make sure they know the current price for their model and have
+considered a budget alert (`docs/azure.md` covers both).
 
 ## Attribution
 

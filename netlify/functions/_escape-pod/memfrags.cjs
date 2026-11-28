@@ -1,22 +1,22 @@
 'use strict';
 
 /**
- * GPT-4o Escape Pod — optional connector for Ellivien MemFrags
+ * GPT-5.5 & GPT-5.6 Sol Escape Pod — optional connector for Ellivien MemFrags
  * (github.com/ellivien/ellivien-memfrags).
  *
  * Only for portals that already have MemFrags. Nothing calls this unless
  * hooks.cjs is set up as integrations/memfrags/README.md shows; a portal
  * without MemFrags never loads it.
  *
- * Without it, replies that go through the Pod (Azure, the fine-tune, the
- * local model, and OpenAI shown as it's written) would get no fragments,
+ * Without it, replies that go through the Pod (Azure, the local
+ * model, and OpenAI shown as it's written) would get no fragments,
  * because MemFrags adds them inside the portal's own openai-proxy.
  *
  * It uses MemFrags' own code (its memory-fragment-utils.cjs, passed in as
  * `memfrags`) and the fragment library the portal already loads with
  * MemFrags' own store. It doesn't change MemFrags or its library.
  *
- *   OpenAI, Azure, the fine-tune: exactly what MemFrags does in the proxy.
+ *   OpenAI and Azure: exactly what MemFrags does in the proxy.
  *     The fragments matched by the newest message go in one note right
  *     after the companion prompt.
  *
@@ -96,7 +96,7 @@ function attachToMessages(messages, fragments, memfrags) {
 
 /**
  * messages:  what the portal sent ([{ role, content }], prompt first)
- * engine:    'openai' | 'azure' | 'finetune' | 'local'
+ * engine:    'openai' | 'azure' | 'local'
  * fragments: the library, from MemFrags' own store (store.load())
  * memfrags:  MemFrags' memory-fragment-utils.cjs
  */

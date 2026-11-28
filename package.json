@@ -1,8 +1,8 @@
 {
-  "name": "gpt4o-escape-pod",
+  "name": "gpt-5.5-5.6-escape-pod",
   "version": "0.0.0",
   "private": true,
-  "description": "Run a companion on OpenAI, Azure, an Azure fine-tune or a local model, with a Lab for testing. An add-on for Ellivien companion portals.",
+  "description": "Run a companion on GPT-5.5 or GPT-5.6 Sol through OpenAI or Azure, or on a local model, with a Lab for testing. An add-on for Ellivien companion portals.",
   "license": "Apache-2.0",
   "scripts": {
     "test": "node --test test/*.test.mjs"

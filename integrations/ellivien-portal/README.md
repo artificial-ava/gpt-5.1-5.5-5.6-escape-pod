@@ -18,18 +18,19 @@ to its own `openai-proxy.js` and `openai-model-config.js`:
 - the whole `netlify/functions/_escape-pod/` folder (the shared code; Netlify
   doesn't turn an underscore folder into a public function);
 - `escape-pod-stream.mjs`, `escape-pod-engine.mjs`,
-  `escape-pod-finetune.mjs`, `escape-pod-finetune-scheduled.mjs`,
-  `escape-pod-local-check.mjs`, `escape-pod-local-warmup.mjs`; and
-- `escape-pod-finetune-watch-background.js`.
+  `escape-pod-local-check.mjs` and `escape-pod-local-warmup.mjs`.
+
+**Switching from the GPT-4o Escape Pod?** Replace its `_escape-pod/` folder
+and functions with these, and delete its three fine-tune functions
+(`escape-pod-finetune.mjs`, `escape-pod-finetune-scheduled.mjs` and
+`escape-pod-finetune-watch-background.js`) with the owner's approval, so the
+minute-by-minute check stops. The `index.html` edits and the Worker route
+stay as they are.
 
 Don't change or replace any of the portal's own functions. The Pod reads the
 portal's `openai-model-config.js` to build OpenAI requests exactly the way the
-portal does, so it must be one folder up from `_escape-pod/`.
-
-`escape-pod-finetune-scheduled.mjs` runs every minute on the published site
-(Netlify runs scheduled functions only there). It never wakes anything; it
-puts the fine-tune to sleep when it's been quiet, and does nothing at all
-unless the fine-tune switch is set up.
+portal does (and to work out the reasoning effort and verbosity Azure is
+sent), so it must be one folder up from `_escape-pod/`.
 
 ## 2. Copy the browser file
 
@@ -55,8 +56,8 @@ compare by hand rather than forcing it.
 
 [`cloudflare-worker-escape-pod-route.txt`](cloudflare-worker-escape-pod-route.txt)
 is a short block for the portal's existing Cloudflare Worker, merged into its
-authenticated `/api/*` section next to the thread routes. It stores two small
-values (the chosen engine and the fine-tune's timer) in the existing
+authenticated `/api/*` section next to the thread routes. It stores one small
+value (the chosen engine) in the existing
 `PORTAL_STORAGE` namespace, behind the Worker's existing sync-token check. It
 is not a whole Worker, and needs no new Worker, namespace or secret.
 
@@ -75,8 +76,8 @@ repository.
 
 ## 6. Optional extras
 
+- **Azure:** see [`../../docs/azure.md`](../../docs/azure.md).
 - **MemFrags:** see [`../memfrags/README.md`](../memfrags/README.md).
-- **PulseTap:** nothing to do; see [`../pulsetap/README.md`](../pulsetap/README.md).
 - **A local model:** see [`../../docs/local-model.md`](../../docs/local-model.md).
 
 ## Checks

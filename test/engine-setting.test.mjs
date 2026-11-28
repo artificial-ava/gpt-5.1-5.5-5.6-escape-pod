@@ -56,7 +56,7 @@ const PROTECTED = { AUTH_SESSION_SECRET: SECRET, ...STORE };
 const AZURE = {
   AZURE_OPENAI_ENDPOINT: 'https://main-region.example',
   AZURE_OPENAI_API_KEY: 'test-azure-key',
-  AZURE_OPENAI_DEPLOYMENT: 'companion-4o'
+  AZURE_OPENAI_DEPLOYMENT: 'companion-sol'
 };
 const LOCAL = {
   LOCAL_MODEL_URL: 'https://home-computer.example',
@@ -180,9 +180,10 @@ test('a saved choice wins over the Netlify setting', async () => {
 
 test('an engine that isn’t set up can’t be chosen, and nothing is saved', async () => {
   const worker = fakeWorker();
-  await assert.rejects(setting.writeEngineSetting('finetune', PROTECTED, { fetcher: worker.fetcher }), {
-    code: 'finetune_not_configured'
+  await assert.rejects(setting.writeEngineSetting('azure', PROTECTED, { fetcher: worker.fetcher }), {
+    code: 'azure_not_configured'
   });
+  await assert.rejects(setting.writeEngineSetting('finetune', PROTECTED, { fetcher: worker.fetcher }), { code: 'invalid_engine' });
   await assert.rejects(setting.writeEngineSetting('gpt-9', PROTECTED, { fetcher: worker.fetcher }), { code: 'invalid_engine' });
   assert.equal(worker.kv.size, 0);
 });
@@ -238,7 +239,7 @@ test('signed in: the engine route shows the choice and what is set up, never a k
   assert.equal(body.engine, 'openai');
   assert.equal(body.canSwitch, true);
   assert.equal(body.engines.azure.configured, true);
-  assert.deepEqual(body.engines.finetune.missing, ['AZURE_FINETUNE_ENDPOINT', 'AZURE_FINETUNE_API_KEY']);
+  assert.deepEqual(Object.keys(body.engines), ['openai', 'azure', 'local']);
   const text = JSON.stringify(body);
   for (const secret of ['test-azure-key', 'test-openai-key', SYNC_TOKEN, SECRET]) assert.doesNotMatch(text, new RegExp(secret));
 });

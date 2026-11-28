@@ -91,7 +91,7 @@ const engineStatus = (engine, extra = {}) => ({
   engine,
   source: 'saved',
   canSwitch: true,
-  engines: { openai: { configured: true }, azure: { configured: true }, finetune: { configured: false }, local: { configured: false } },
+  engines: { openai: { configured: true }, azure: { configured: true }, local: { configured: false } },
   ...extra
 });
 
@@ -241,7 +241,7 @@ test('only OpenAI with All at once uses Ellivien’s proxy', () => {
   const { chooseRoute } = loadPod()._internals;
   assert.equal(chooseRoute('openai', 'all-at-once'), 'openai');
   assert.equal(chooseRoute('openai', 'as-written'), 'stream');
-  for (const engine of ['azure', 'finetune', 'local', '']) {
+  for (const engine of ['azure', 'local', '']) {
     assert.equal(chooseRoute(engine, 'all-at-once'), 'stream');
   }
 });
@@ -252,10 +252,10 @@ const AZURE_ENV = {
   ESCAPE_POD_ENGINE: 'azure',
   AZURE_OPENAI_ENDPOINT: 'https://main-region.example',
   AZURE_OPENAI_API_KEY: 'test-azure-key',
-  AZURE_OPENAI_DEPLOYMENT: 'companion-4o'
+  AZURE_OPENAI_DEPLOYMENT: 'companion-sol'
 };
 const words = (...parts) =>
-  parts.map((p) => `data: ${JSON.stringify({ model: 'gpt-4o', choices: [{ delta: { content: p } }] })}\n\n`).join('') +
+  parts.map((p) => `data: ${JSON.stringify({ model: 'gpt-5.6-sol', choices: [{ delta: { content: p } }] })}\n\n`).join('') +
   `data: ${JSON.stringify({ choices: [{ delta: {}, finish_reason: 'stop' }] })}\n\ndata: [DONE]\n\n`;
 const sse = (text) => new Response(text, { status: 200, headers: { 'Content-Type': 'text/event-stream' } });
 
@@ -354,22 +354,6 @@ test('a failure before any words is thrown with the server’s plain message', a
   assert.equal(container.children.length, 0, 'nothing half-drawn left behind');
 });
 
-test('an asleep fine-tune gets the “tap Wake” message', async () => {
-  const { fetch } = portal({
-    engine: 'finetune',
-    env: { ESCAPE_POD_ENGINE: 'finetune', AZURE_FINETUNE_ENDPOINT: 'https://ft.example', AZURE_FINETUNE_API_KEY: 'k', AZURE_FINETUNE_DEPLOYMENT: 'd' }
-  });
-  // A stream route that says the fine-tune is asleep, as the real gate does.
-  const pod = loadPod({
-    fetch: async (url, init) =>
-      url.includes('escape-pod-stream')
-        ? json(409, { error: 'The fine-tune is asleep. Tap Wake above the message box, then send again.', errorCode: 'finetune_asleep', engine: 'finetune' })
-        : fetch(url, init)
-  });
-  const error = await pod.getReply(replyOptions().options).then(() => null, (e) => e);
-  assert.equal(pod.errorText(error), 'The fine-tune is asleep. Tap Wake above the message box, then send again.');
-});
-
 test('plain messages for the common failures', () => {
   const pod = loadPod();
   const { PodError } = pod._internals;
@@ -386,26 +370,6 @@ test('plain messages for the common failures', () => {
 });
 
 // ── The controls, as data ──────────────────────────────────────────────────
-
-test('the fine-tune pill: asleep, no minutes, waking, awake, nearly out, not set up', () => {
-  const { pillView } = loadPod()._internals;
-  const plain = (value) => JSON.parse(JSON.stringify(value));
-  assert.deepEqual(plain(pillView({ configured: true, state: 'asleep', canWake: true, minutesAvailable: 30 }).button), { action: 'wake', label: 'Wake (30 min)' });
-  assert.equal(pillView({ configured: true, state: 'asleep', canWake: false, minutesAvailable: 2 }).button, null);
-  assert.match(pillView({ configured: true, state: 'asleep', canWake: false }).text, /no minutes left today/);
-  const waking = pillView({ configured: true, state: 'waking' });
-  assert.match(waking.text, /Waking/);
-  assert.equal(waking.button, null);
-  const awake = pillView({ configured: true, state: 'awake', minutesLeft: 22, warn: false });
-  assert.equal(awake.text, 'The fine-tune is awake · 22 min left');
-  assert.deepEqual(plain(awake.button), { action: 'sleep', label: 'Sleep' });
-  const low = pillView({ configured: true, state: 'awake', minutesLeft: 4, warn: true });
-  assert.equal(low.warn, true);
-  assert.match(low.text, /only 4 min left/);
-  assert.equal(pillView({ configured: false, state: 'unavailable' }).hidden, true);
-  assert.equal(pillView(null).hidden, true);
-  assert.equal(pillView({ configured: true, state: 'asleep', canWake: true, minutesAvailable: 30 }, { busy: true }).button.label, 'Waking…');
-});
 
 test('the reply-style button: saved per device, and lockable for speed-test mode', () => {
   const storage = fakeStorage();
@@ -430,7 +394,8 @@ test('the engine buttons: unset engines grayed out; a basic portal can’t switc
   const byId = Object.fromEntries(view.buttons.map((b) => [b.id, b]));
   assert.equal(byId.azure.selected, true);
   assert.equal(byId.openai.disabled, false);
-  assert.equal(byId.finetune.disabled, true);
+  assert.equal(byId.local.disabled, true);
+  assert.deepEqual([...view.buttons.map((b) => b.id)], ['openai', 'azure', 'local'], 'three engines, no fine-tune');
   assert.equal(view.note, 'Your choice is saved for every device.');
 
   const basic = loadPod({ fetch: async () => json(200, engineStatus('openai', { canSwitch: false, source: 'setting' })) });

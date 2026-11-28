@@ -1,7 +1,7 @@
 'use strict';
 
 /**
- * GPT-4o Escape Pod — sign-in check.
+ * GPT-5.5 & GPT-5.6 Sol Escape Pod — sign-in check.
  *
  * Works the same way as the Ellivien portal's Password + KV version: the
  * browser sends the signed token it got from auth-check as
@@ -66,19 +66,4 @@ function isAuthorized(req, env = process.env) {
   return isLocalDevRequest(host, token) || verifySessionToken(token, sessionSecret(env));
 }
 
-// A short-lived pass for one of the Pod's own functions to call another on
-// the same site (the fine-tune's ready watcher), signed with the same secret
-// as the portal's sign-in but with its own scope, so it can't be used to
-// sign in and a sign-in token can't be used as it.
-function createPass(scope, ttlMs, env = process.env, nowMs = Date.now()) {
-  const secret = sessionSecret(env);
-  if (!secret) return '';
-  const payload = Buffer.from(JSON.stringify({ scope, iat: nowMs, exp: nowMs + ttlMs })).toString('base64url');
-  return `${payload}.${crypto.createHmac('sha256', secret).update(payload).digest('base64url')}`;
-}
-
-function verifyPass(token, scope, env = process.env, nowMs = Date.now()) {
-  return verifySessionToken(String(token || ''), sessionSecret(env), nowMs, scope);
-}
-
-module.exports = { isAuthorized, passwordProtected, verifySessionToken, createPass, verifyPass };
+module.exports = { isAuthorized, passwordProtected, verifySessionToken };

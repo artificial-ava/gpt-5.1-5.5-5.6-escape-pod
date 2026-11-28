@@ -18,7 +18,7 @@ const ENV = {
   ESCAPE_POD_ENGINE: 'azure',
   AZURE_OPENAI_ENDPOINT: 'https://main-region.example',
   AZURE_OPENAI_API_KEY: 'test-azure-key',
-  AZURE_OPENAI_DEPLOYMENT: 'companion-4o',
+  AZURE_OPENAI_DEPLOYMENT: 'companion-sol',
   LOCAL_MODEL_URL: 'https://local-model.example',
   LOCAL_MODEL_NAME: 'gemma-4-26b-a4b-it',
   LOCAL_MODEL_API_KEY: 'test-local-key',
@@ -48,7 +48,6 @@ const status = (engine, canSwitch = true, memfrags = false) => ({
   engines: {
     openai: { configured: false, missing: ['OPENAI_API_KEY'] },
     azure: { configured: true, missing: [] },
-    finetune: { configured: false, missing: ['AZURE_FINETUNE_ENDPOINT', 'AZURE_FINETUNE_API_KEY'] },
     local: { configured: true, enabled: true, missing: [] }
   }
 });
@@ -58,7 +57,7 @@ const status = (engine, canSwitch = true, memfrags = false) => ({
 function portal({ canSwitch = true, engines = {}, storage = fakeStorage(), engineReply, memfrags = false } = {}) {
   const sent = [];
   const local = engines.local || (async () => sse(chunk({ model: 'gemma-4-26b-a4b-it', choices: [{ delta: { content: 'Hello ' } }] }) + chunk({ choices: [{ delta: { content: 'from the Lab.' } }] }) + chunk({ choices: [{ delta: {}, finish_reason: 'stop' }], timings: TIMINGS }) + 'data: [DONE]\n\n'));
-  const azure = engines.azure || (async () => sse(chunk({ model: 'gpt-4o', choices: [{ delta: { content: 'Hello from Azure.' } }] }) + chunk({ choices: [{ delta: {}, finish_reason: 'stop' }] }) + 'data: [DONE]\n\n'));
+  const azure = engines.azure || (async () => sse(chunk({ model: 'gpt-5.6-sol', choices: [{ delta: { content: 'Hello from Azure.' } }] }) + chunk({ choices: [{ delta: {}, finish_reason: 'stop' }] }) + 'data: [DONE]\n\n'));
   const env = canSwitch ? ENV : { ...ENV, AUTH_SESSION_SECRET: '' };
   const fetch = async (url, init = {}) => {
     if (url.startsWith('/.netlify/functions/escape-pod-engine')) return engineReply ? engineReply() : json(200, status('azure', canSwitch, memfrags));
@@ -338,7 +337,7 @@ test('the speed-test export: a row per timed reply, averages, and the Lab setup'
       { role: 'user', content: 'Hello | there' },
       { role: 'assistant', content: 'Hi', speedTest: { firstWordMs: 1200, totalMs: 4800, engine: 'local', model: 'gemma-4-26b-a4b-it', local: { cached: 3415, uncached: 847, readMs: 3712, written: 167, writeMs: 6204 } }, labSetup: { engine: 'local', model: 'gemma-4-26b-a4b-it', promptRevision: 2, minUser: 5, windowChunk: 7 } },
       { role: 'user', content: 'And again' },
-      { role: 'assistant', content: 'Hm', speedTest: { firstWordMs: 900, totalMs: 1200, engine: 'local', failed: 'cut off' }, labSetup: { engine: 'azure', model: 'gpt-4o', promptRevision: 2, contextWindow: 0 } }
+      { role: 'assistant', content: 'Hm', speedTest: { firstWordMs: 900, totalMs: 1200, engine: 'local', failed: 'cut off' }, labSetup: { engine: 'azure', model: 'gpt-5.6-sol', promptRevision: 2, contextWindow: 0 } }
     ]
   };
   const text = speedTestMarkdown(thread, new Date('2026-11-26T12:00:00Z'));
@@ -347,7 +346,7 @@ test('the speed-test export: a row per timed reply, averages, and the Lab setup'
   assert.match(text, /\| 2 \| And again \| local model \| 0\.9 \| 1\.2 \(cut off\) \|/);
   assert.match(text, /Average: first word 1\.2 s, done 4\.8 s \(1 reply; 1 without a full reply, not counted\)\./);
   assert.match(text, /- From reply 1: engine local \(gemma-4-26b-a4b-it\), Lab prompt revision 2, chunked trimming: at least 5 of your messages, dropping 7 at a time/);
-  assert.match(text, /- From reply 2: engine azure \(gpt-4o\), Lab prompt revision 2, context window: all messages/);
+  assert.match(text, /- From reply 2: engine azure \(gpt-5\.6-sol\), Lab prompt revision 2, context window: all messages/);
   assert.match(speedTestMarkdown({ title: 'x', messages: [] }), /No timed replies in this chat yet/);
 });
 
@@ -355,8 +354,7 @@ test('engines that aren’t set up are named with what they’re missing', async
   const p = portal();
   await p.pod.refresh();
   assert.deepEqual(plain(p.pod._internals.engineView().missing), [
-    'OpenAI: not set up yet (missing OPENAI_API_KEY)',
-    'Fine-tune: not set up yet (missing AZURE_FINETUNE_ENDPOINT, AZURE_FINETUNE_API_KEY)'
+    'OpenAI: not set up yet (missing OPENAI_API_KEY)'
   ]);
 });
 
@@ -471,4 +469,20 @@ test('the speed-test export notes whether MemFrags was on', () => {
   });
   assert.match(text, /- From reply 1: engine local, main prompt, chunked trimming: at least 5 of your messages, dropping 7 at a time, MemFrags off/);
   assert.match(text, /- From reply 2: .*, MemFrags on/);
+});
+
+test('a reply where Azure refused a setting is listed in the export', () => {
+  const { speedTestMarkdown } = portal().pod._internals;
+  const text = speedTestMarkdown({
+    title: 'x',
+    lab: true,
+    messages: [
+      { role: 'user', content: 'one' },
+      { role: 'assistant', content: 'a', speedTest: { firstWordMs: 900, totalMs: 3000, engine: 'azure' } },
+      { role: 'user', content: 'two' },
+      { role: 'assistant', content: 'b', speedTest: { firstWordMs: 900, totalMs: 3000, engine: 'azure', settingsDropped: ['reasoning_effort'] } }
+    ]
+  });
+  assert.match(text, /## Settings Azure didn't accept\n\nThose replies used the model's own default instead\.\n\n- Reply 2: reasoning_effort/);
+  assert.match(text, /GPT-5\.5 & GPT-5\.6 Sol Escape Pod/);
 });

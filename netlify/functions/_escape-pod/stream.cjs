@@ -1,10 +1,11 @@
 'use strict';
 
 /**
- * GPT-4o Escape Pod — streaming a reply to the browser.
+ * GPT-5.5 & GPT-5.6 Sol Escape Pod — streaming a reply to the browser.
  *
  * What the browser receives (Server-Sent Events):
- *   event: meta      { engine, route, deployment, model }  who is answering
+ *   event: meta      { engine, route, deployment, model, settingsDropped? }
+ *                    who is answering (settingsDropped: what Azure refused)
  *   data:            { text }                               words, as written
  *   event: done      { model, finishReason, timings? }      the reply is complete
  *                    (timings: llama.cpp's own speed numbers, when it sends them)
@@ -12,7 +13,7 @@
  *   event: pod-error { error, errorCode, status, engine }   failed before any words
  *   : still reading                                         a comment; browsers skip it
  *
- * Azure, the fine-tune and local models answer in the Chat Completions
+ * Azure and local models answer in the Chat Completions
  * format; OpenAI answers in the Responses format, whose events are read
  * here by name: response.output_text.delta (and response.refusal.delta)
  * carry words, response.completed and response.incomplete end the reply,
@@ -49,7 +50,6 @@ const HANGUP_SETTLE_MS = 100;
 const LABELS = Object.freeze({
   openai: 'OpenAI',
   azure: 'Azure',
-  finetune: 'The fine-tune',
   local: 'The local model'
 });
 
@@ -109,7 +109,7 @@ function providerMessage(engine, data) {
 // A failed answer from the engine, as the browser should see it.
 function errorPayload(status, data, target) {
   if (data?.errorCode) {
-    // One of the Pod's own messages (local_unreachable, finetune_waking).
+    // One of the Pod's own messages (such as local_unreachable).
     return {
       error: data.error,
       errorCode: data.errorCode,
@@ -158,7 +158,7 @@ function speedNumbers(timings) {
   return Object.keys(numbers).length ? numbers : null;
 }
 
-// One Chat Completions chunk (Azure, the fine-tune, local models).
+// One Chat Completions chunk (Azure, local models).
 function readChatChunk(chunk, state) {
   if (chunk.error) return { problem: chunk };
   if (chunk.model) state.model = String(chunk.model);
@@ -214,7 +214,7 @@ function readResponsesChunk(chunk, state) {
 /**
  * Returns a ReadableStream of Server-Sent Events for one reply.
  * options: target (from engines.engineTarget), body (a Chat Completions body),
- * signal (the browser's request signal), fetcher, wait, onFinetuneAnswered,
+ * signal (the browser's request signal), fetcher, wait,
  * and, for tests, pingMs, deadlineMs, startedAtMs.
  */
 function createReplyStream(options) {
@@ -287,12 +287,16 @@ function createReplyStream(options) {
   if (signal?.aborted) hangUp();
   else signal?.addEventListener?.('abort', () => hangUp(), { once: true });
 
+  // Settings Azure refused for this reply (engines.sendChat sent it again
+  // without them).
+  const dropped = [];
+
   async function run() {
     const { response, target: answered } = await engines.sendChat(target, body, {
       fetcher: options.fetcher,
       wait: options.wait,
       signal: controller.signal,
-      onFinetuneAnswered: options.onFinetuneAnswered
+      onSettingsDropped: (fields) => dropped.push(...fields)
     });
     if (hangingUp) {
       response.body?.cancel?.().catch(() => {});
@@ -303,7 +307,7 @@ function createReplyStream(options) {
       await finish(errorPayload(response.status, data, answered));
       return;
     }
-    await send(sse('meta', engines.publicMetadata(answered)));
+    await send(sse('meta', { ...engines.publicMetadata(answered), ...(dropped.length ? { settingsDropped: dropped } : {}) }));
     const reader = answered.protocol === 'responses' ? readResponsesChunk : readChatChunk;
     const state = { model: '', finishReason: '', ended: false, sawDone: false };
     for await (const chunk of readEvents(response.body, () => (state.sawDone = true))) {

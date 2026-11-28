@@ -5,24 +5,18 @@ import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
 
 const require = createRequire(import.meta.url);
-const control = require('../netlify/functions/_escape-pod/finetune-control.cjs');
 const engines = require('../netlify/functions/_escape-pod/engines.cjs');
 
 // Made-up settings. Hosts use the reserved .example domain.
 const AZURE = {
   AZURE_OPENAI_ENDPOINT: 'https://main-region.example/',
   AZURE_OPENAI_API_KEY: 'test-azure-key',
-  AZURE_OPENAI_DEPLOYMENT: 'companion-4o'
+  AZURE_OPENAI_DEPLOYMENT: 'companion-sol'
 };
 const BACKUP = {
   AZURE_OPENAI_BACKUP_ENDPOINT: 'https://other-region.example',
   AZURE_OPENAI_BACKUP_API_KEY: 'test-backup-key',
-  AZURE_OPENAI_BACKUP_DEPLOYMENT: 'companion-4o-backup'
-};
-const FINETUNE = {
-  AZURE_FINETUNE_ENDPOINT: 'https://finetune-region.example/openai/v1',
-  AZURE_FINETUNE_API_KEY: 'test-finetune-key',
-  AZURE_FINETUNE_DEPLOYMENT: 'companion-ft'
+  AZURE_OPENAI_BACKUP_DEPLOYMENT: 'companion-sol-backup'
 };
 const LOCAL = {
   LOCAL_MODEL_URL: 'https://home-computer.example/',
@@ -83,13 +77,13 @@ test('OpenAI requests are built by the portal’s own openai-model-config.js', (
   const require2 = createRequire(import.meta.url);
   const portalConfig = require2('./fixtures/ellivien/openai-model-config.js');
   const target = engines.engineTarget('openai', { OPENAI_API_KEY: 'k' });
-  const env = { OPENAI_API_KEY: 'k', OPENAI_MODEL: 'gpt-4o-2024-11-20' };
+  const env = { OPENAI_API_KEY: 'k', OPENAI_MODEL: 'gpt-5.6-sol' };
   const body = engines.requestBody(target, { messages: MESSAGES, reasoningEffort: 'high', verbosity: 'low' }, env, {
     buildResponseRequest: portalConfig.buildResponseRequest
   });
   // Exactly what the portal's own proxy would send for the same message.
   assert.deepEqual(body, portalConfig.buildResponseRequest({ messages: MESSAGES, reasoningEffort: 'high', verbosity: 'low' }, env));
-  assert.equal(body.model, 'gpt-4o-2024-11-20');
+  assert.equal(body.model, 'gpt-5.6-sol');
   assert.equal(body.store, false);
 });
 
@@ -112,10 +106,54 @@ test('without the portal’s openai-model-config.js, OpenAI streaming says so cl
   assert.throws(() => engines.requestBody(target, { messages: MESSAGES }, {}), { code: 'openai_config_missing' });
 });
 
-test('Azure and local requests are unaffected by OpenAI settings', () => {
+// Ellivien's real model settings (her openai-model-config.js, unchanged).
+const portalConfig = createRequire(import.meta.url)('./fixtures/ellivien/openai-model-config.js');
+const withPortal = { buildResponseRequest: portalConfig.buildResponseRequest };
+
+test('Azure gets max_completion_tokens and the reasoning effort and verbosity the portal would send OpenAI', () => {
   const target = engines.engineTarget('azure', AZURE);
+  const ask = (env, choice) => engines.requestBody(target, { messages: MESSAGES, ...choice }, env, withPortal);
+  assert.deepEqual(ask({ OPENAI_MODEL: 'gpt-5.6-sol' }, { reasoningEffort: 'max', verbosity: 'low' }), {
+    messages: MESSAGES,
+    max_completion_tokens: 4000,
+    reasoning_effort: 'max',
+    verbosity: 'low'
+  });
+  // GPT-5.5 has no "max": the portal picks medium, so Azure gets medium too.
+  assert.equal(ask({ OPENAI_MODEL: 'gpt-5.5' }, { reasoningEffort: 'max' }).reasoning_effort, 'medium');
+  assert.equal(ask({ OPENAI_MODEL: 'gpt-5.5' }, { reasoningEffort: 'xhigh' }).reasoning_effort, 'xhigh');
+  // Unset model: the portal's default, gpt-5.6-sol.
+  assert.equal(ask({}, { reasoningEffort: 'none' }).reasoning_effort, 'none');
+  // The same cap setting as OpenAI.
+  assert.equal(ask({ OPENAI_MAX_OUTPUT_TOKENS: '6000' }, {}).max_completion_tokens, 6000);
+  // Never max_tokens, never temperature.
+  const body = ask({}, { reasoningEffort: 'high', verbosity: 'high' });
+  assert.equal('max_tokens' in body, false);
+  assert.equal('temperature' in body, false);
+});
+
+test('Azure with a model that has no such settings, or without the portal’s file, sends neither', () => {
+  const target = engines.engineTarget('azure', AZURE);
+  const older = engines.requestBody(target, { messages: MESSAGES, reasoningEffort: 'high', verbosity: 'low' }, { OPENAI_MODEL: 'gpt-4.1' }, withPortal);
+  assert.deepEqual(older, { messages: MESSAGES, max_completion_tokens: 4000 });
+  const noFile = engines.requestBody(target, { messages: MESSAGES, reasoningEffort: 'high' }, {}, {
+    buildResponseRequest: () => {
+      throw new Error('missing');
+    }
+  });
+  assert.deepEqual(noFile, { messages: MESSAGES, max_completion_tokens: 4000 });
+});
+
+test('local requests are unaffected by OpenAI settings', () => {
+  const target = engines.engineTarget('local', LOCAL);
   const body = engines.requestBody(target, { messages: MESSAGES, reasoningEffort: 'high', verbosity: 'low' }, {});
   assert.deepEqual(body, { messages: MESSAGES, max_tokens: 4000 });
+});
+
+test('the fine-tune is not an engine here', () => {
+  assert.throws(() => engines.engineTarget('finetune', {}), { code: 'unknown_engine' });
+  assert.equal(engines.normalizeEngine('finetune'), '');
+  assert.deepEqual([...engines.ENGINE_IDS], ['openai', 'azure', 'local']);
 });
 
 test('an unknown engine is refused', () => {
@@ -133,43 +171,11 @@ test('each engine names exactly the settings that are missing', () => {
       /AZURE_OPENAI_API_KEY, AZURE_OPENAI_DEPLOYMENT/.test(error.message)
   );
   assert.throws(
-    () => engines.engineTarget('finetune', {}),
-    (error) =>
-      error.code === 'finetune_not_configured' &&
-      /missing AZURE_FINETUNE_ENDPOINT, AZURE_FINETUNE_API_KEY\)/.test(error.message)
-  );
-  assert.throws(
     () => engines.engineTarget('local', { LOCAL_MODEL_URL: 'https://x.example' }),
     (error) =>
       error.code === 'local_not_configured' &&
       /LOCAL_MODEL_NAME, LOCAL_MODEL_API_KEY/.test(error.message)
   );
-});
-
-test('the fine-tune’s deployment name: escape-pod-finetune unless set, and the same one the switch uses', () => {
-  const env = { AZURE_FINETUNE_ENDPOINT: 'https://x.example', AZURE_FINETUNE_API_KEY: 'k' };
-  const config = engines.finetuneConfig(env);
-  assert.equal(config.deployment, 'escape-pod-finetune');
-  assert.equal(config.configured, true);
-  assert.equal(control.controlConfig(env).deployment, 'escape-pod-finetune');
-  const own = { ...env, AZURE_FINETUNE_DEPLOYMENT: 'my-ft' };
-  assert.equal(engines.finetuneConfig(own).deployment, 'my-ft');
-  assert.equal(control.controlConfig(own).deployment, 'my-ft');
-  assert.equal(engines.azureConfig({ AZURE_OPENAI_ENDPOINT: 'https://x.example', AZURE_OPENAI_API_KEY: 'k' }).deployment, '', 'Azure itself still needs its deployment named');
-});
-
-test('the resource name is read from each Azure address style; anything else gives none', () => {
-  const cases = [
-    ['https://my-finetune.openai.azure.com', 'my-finetune'],
-    ['https://my-finetune.openai.azure.com/openai/v1/', 'my-finetune'],
-    ['https://My-FT.cognitiveservices.azure.com/', 'my-ft'],
-    ['https://ft-project.services.ai.azure.com', 'ft-project'],
-    ['https://finetune-region.example', ''],
-    ['https://a.b.openai.azure.com', ''],
-    ['not a url', ''],
-    ['', '']
-  ];
-  for (const [endpoint, account] of cases) assert.equal(engines.accountFromEndpoint(endpoint), account, endpoint);
 });
 
 test('a switched-off local model says so', () => {
@@ -191,45 +197,32 @@ test('error messages never contain a key', () => {
 
 // ── Building requests ──────────────────────────────────────────────────────
 
-test('Azure: right address, its own key header, unsupported fields removed', () => {
+test('Azure: the /openai/v1/ address, its own key header, the deployment as the model, unsupported fields removed', () => {
   const target = engines.engineTarget('azure', AZURE);
-  assert.equal(
-    target.url,
-    'https://main-region.example/openai/deployments/companion-4o/chat/completions?api-version=2024-10-21'
-  );
+  assert.equal(target.url, 'https://main-region.example/openai/v1/chat/completions');
   assert.equal(target.headers['api-key'], 'test-azure-key');
   assert.equal(target.headers.Authorization, undefined);
   const body = target.prepareBody({
-    ...engines.chatBody(MESSAGES, {}),
+    messages: MESSAGES,
+    max_completion_tokens: 4000,
     model: 'x',
     store: false,
     prompt_cache_key: 'k',
     prompt_cache_retention: '24h'
   });
-  assert.deepEqual(body, { messages: MESSAGES, max_tokens: 4000 });
+  assert.deepEqual(body, { messages: MESSAGES, max_completion_tokens: 4000, model: 'companion-sol' });
 });
 
-test('Azure API version can be set, and the fine-tune can have its own', () => {
-  const azure = engines.engineTarget('azure', { ...AZURE, AZURE_OPENAI_API_VERSION: '2025-01-01' });
-  assert.match(azure.url, /api-version=2025-01-01$/);
-  const shared = engines.engineTarget('finetune', { ...FINETUNE, AZURE_OPENAI_API_VERSION: '2025-01-01' });
-  assert.match(shared.url, /api-version=2025-01-01$/);
-  const own = engines.engineTarget('finetune', {
-    ...FINETUNE,
-    AZURE_OPENAI_API_VERSION: '2025-01-01',
-    AZURE_FINETUNE_API_VERSION: '2025-02-02'
-  });
-  assert.match(own.url, /api-version=2025-02-02$/);
-});
-
-test('an Azure endpoint copied with /openai/v1 on the end still works', () => {
-  const target = engines.engineTarget('finetune', FINETUNE);
-  assert.equal(
-    target.url,
-    'https://finetune-region.example/openai/deployments/companion-ft/chat/completions?api-version=2024-10-21'
-  );
-  assert.equal(target.engine, 'finetune');
-  assert.equal(target.backup, null);
+test('an Azure endpoint copied with /openai or /openai/v1 on the end still works, and an API version setting is ignored', () => {
+  for (const endpoint of [
+    'https://main-region.example/openai/v1',
+    'https://main-region.example/openai/',
+    'https://main-region.example',
+    'https://main-region.example/openai/deployments/companion-sol/chat/completions?api-version=2025-04-01-preview'
+  ]) {
+    const target = engines.engineTarget('azure', { ...AZURE, AZURE_OPENAI_ENDPOINT: endpoint, AZURE_OPENAI_API_VERSION: '2024-10-21' });
+    assert.equal(target.url, 'https://main-region.example/openai/v1/chat/completions');
+  }
 });
 
 test('the backup is used only when fully set up', () => {
@@ -240,8 +233,9 @@ test('the backup is used only when fully set up', () => {
   );
   const backup = engines.engineTarget('azure', { ...AZURE, ...BACKUP }).backup;
   assert.equal(backup.route, 'backup');
-  assert.match(backup.url, /^https:\/\/other-region\.example\/openai\/deployments\/companion-4o-backup\//);
+  assert.equal(backup.url, 'https://other-region.example/openai/v1/chat/completions');
   assert.equal(backup.headers['api-key'], 'test-backup-key');
+  assert.equal(backup.prepareBody({ messages: [] }).model, 'companion-sol-backup');
 });
 
 test('local: address normalised, bearer key, model name added', () => {
@@ -286,7 +280,7 @@ test('messages must be an array', () => {
 
 // ── Sending: Azure ─────────────────────────────────────────────────────────
 
-const body = engines.chatBody(MESSAGES, {});
+const body = engines.azureBody({ messages: MESSAGES }, {}, { buildResponseRequest: () => ({}) });
 
 test('Azure: a good answer is returned straight away', async () => {
   const { fetcher, calls } = fakeFetcher([ok()]);
@@ -294,7 +288,7 @@ test('Azure: a good answer is returned straight away', async () => {
   assert.equal(result.response.status, 200);
   assert.equal(result.target.route, 'primary');
   assert.equal(calls.length, 1);
-  assert.deepEqual(calls[0].body, { messages: MESSAGES, max_tokens: 4000 });
+  assert.deepEqual(calls[0].body, { messages: MESSAGES, max_completion_tokens: 4000, model: 'companion-sol' });
 });
 
 test('Azure: busy → wait → one more try', async () => {
@@ -359,55 +353,56 @@ test('Azure: a network failure with nowhere else to go is passed on', async () =
   );
 });
 
+test('Azure: a refused reasoning_effort or verbosity is left out on one more try, and reported', async () => {
+  const full = { messages: MESSAGES, max_completion_tokens: 4000, reasoning_effort: 'max', verbosity: 'low' };
+  const refuse = (param, message) => json(400, { error: { code: 'unsupported_value', param, message } });
+  {
+    const dropped = [];
+    const { fetcher, calls } = fakeFetcher([refuse('reasoning_effort', "Unsupported value: 'max'"), ok()]);
+    const result = await engines.sendChat(engines.engineTarget('azure', AZURE), full, {
+      fetcher,
+      wait: noWait,
+      onSettingsDropped: (fields) => dropped.push(...fields)
+    });
+    assert.equal(result.response.status, 200);
+    assert.equal(calls.length, 2);
+    assert.equal(calls[0].body.reasoning_effort, 'max');
+    assert.equal('reasoning_effort' in calls[1].body, false);
+    assert.equal(calls[1].body.verbosity, 'low', 'only the refused one goes');
+    assert.deepEqual(dropped, ['reasoning_effort']);
+  }
+  {
+    // Named only in the message, then the other one too: each is dropped once.
+    const { fetcher, calls } = fakeFetcher([
+      refuse(null, "Unrecognized request argument supplied: verbosity"),
+      refuse('reasoning_effort', 'nope'),
+      ok()
+    ]);
+    const result = await engines.sendChat(engines.engineTarget('azure', AZURE), full, { fetcher, wait: noWait });
+    assert.equal(result.response.status, 200);
+    assert.equal(calls.length, 3);
+    assert.deepEqual(Object.keys(calls[2].body).sort(), ['max_completion_tokens', 'messages', 'model']);
+  }
+  {
+    // A 400 about something else is passed on at once.
+    const { fetcher, calls } = fakeFetcher([refuse('messages', 'bad')]);
+    const result = await engines.sendChat(engines.engineTarget('azure', AZURE), full, { fetcher, wait: noWait });
+    assert.equal(result.response.status, 400);
+    assert.equal(calls.length, 1);
+  }
+  {
+    // Already gone and refused again: no loop.
+    const { fetcher, calls } = fakeFetcher([refuse('reasoning_effort', 'nope'), refuse('reasoning_effort', 'nope')]);
+    const result = await engines.sendChat(engines.engineTarget('azure', AZURE), full, { fetcher, wait: noWait });
+    assert.equal(result.response.status, 400);
+    assert.equal(calls.length, 2);
+  }
+});
+
 test('every Azure try waits up to 30 seconds by default', async () => {
   const { fetcher, calls } = fakeFetcher([ok()]);
   await engines.sendChat(engines.engineTarget('azure', AZURE), body, { fetcher, wait: noWait });
   assert.equal(calls[0].timeoutMs, 30000);
-});
-
-// ── Sending: fine-tune ─────────────────────────────────────────────────────
-
-test('fine-tune: one try only, never the Azure backup', async () => {
-  const { fetcher, calls } = fakeFetcher([json(503, {})]);
-  const result = await engines.sendChat(
-    engines.engineTarget('finetune', { ...FINETUNE, ...AZURE, ...BACKUP }),
-    body,
-    { fetcher, wait: noWait }
-  );
-  assert.equal(result.response.status, 503);
-  assert.equal(calls.length, 1);
-  assert.match(calls[0].url, /finetune-region\.example/);
-});
-
-test('fine-tune: "not there yet" answers mean it is still waking up', async () => {
-  for (const answer of [
-    json(404, { error: { code: 'DeploymentNotFound' } }),
-    json(400, { error: { code: 'BadRequestForDependentService' } })
-  ]) {
-    const { fetcher } = fakeFetcher([answer]);
-    const result = await engines.sendChat(engines.engineTarget('finetune', FINETUNE), body, { fetcher });
-    assert.equal(result.response.status, 409);
-    assert.equal((await result.response.json()).errorCode, 'finetune_waking');
-  }
-});
-
-test('fine-tune: other 400s are passed on as they are', async () => {
-  const { fetcher } = fakeFetcher([json(400, { error: { code: 'content_filter' } })]);
-  const result = await engines.sendChat(engines.engineTarget('finetune', FINETUNE), body, { fetcher });
-  assert.equal(result.response.status, 400);
-  assert.equal((await result.response.json()).error.code, 'content_filter');
-});
-
-test('fine-tune: a good answer is reported, so the switch can mark it awake', async () => {
-  let answered = 0;
-  const { fetcher } = fakeFetcher([ok()]);
-  await engines.sendChat(engines.engineTarget('finetune', FINETUNE), body, {
-    fetcher,
-    onFinetuneAnswered: () => {
-      answered += 1;
-    }
-  });
-  assert.equal(answered, 1);
 });
 
 // ── Sending: local ─────────────────────────────────────────────────────────
@@ -460,9 +455,9 @@ test('local model errors are readable and never quote the request', () => {
 });
 
 test('status for the browser has no keys in it', () => {
-  const status = engines.publicStatus({ ...AZURE, ...BACKUP, ...FINETUNE, ...LOCAL, OPENAI_API_KEY: 'test-openai-key' });
+  const status = engines.publicStatus({ ...AZURE, ...BACKUP, ...LOCAL, OPENAI_API_KEY: 'test-openai-key' });
   const text = JSON.stringify(status);
-  for (const secret of ['test-azure-key', 'test-backup-key', 'test-finetune-key', 'test-local-key', 'test-openai-key']) {
+  for (const secret of ['test-azure-key', 'test-backup-key', 'test-local-key', 'test-openai-key']) {
     assert.doesNotMatch(text, new RegExp(secret));
   }
   assert.equal(status.azure.host, 'main-region.example');
@@ -473,10 +468,10 @@ test('status for the browser has no keys in it', () => {
 
 test('metadata says which engine and route answered, without secrets', () => {
   const target = engines.engineTarget('azure', { ...AZURE, ...BACKUP });
-  assert.deepEqual(engines.publicMetadata(target.backup, 'gpt-4o'), {
+  assert.deepEqual(engines.publicMetadata(target.backup, 'gpt-5.6-sol'), {
     engine: 'azure',
     route: 'backup',
-    deployment: 'companion-4o-backup',
-    model: 'gpt-4o'
+    deployment: 'companion-sol-backup',
+    model: 'gpt-5.6-sol'
   });
 });

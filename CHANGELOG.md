@@ -2,23 +2,27 @@
 
 ## 1.0.0 (not yet released)
 
-The first release.
+The first release, based on the GPT-4o Escape Pod (at 13fa429), without the
+GPT-4o fine-tune.
 
 ### Added
 
-- **Four engines** for an Ellivien portal: OpenAI, Azure OpenAI (with an
-  optional second region for the same model), an Azure fine-tune and a local
-  model, chosen in Settings on the Password + KV Sync version or with
-  `ESCAPE_POD_ENGINE`. An engine that isn't set up names its missing settings,
-  and no message goes to another engine.
+- **Three engines** for an Ellivien portal on GPT-5.5 or GPT-5.6 Sol:
+  OpenAI, Azure OpenAI (with an optional second region for the same model)
+  and a local model, chosen in Settings on the Password + KV Sync version or
+  with `ESCAPE_POD_ENGINE`. OpenAI and Azure sit side by side, with Local
+  model full-width underneath. An engine that isn't set up names its missing
+  settings, and no message goes to another engine.
+- **Azure for GPT-5.5 and GPT-5.6 Sol:** requests go to Azure's
+  `/openai/v1/` address with `max_completion_tokens`, and carry the portal's
+  Reasoning effort and Verbosity choices, worked out as the portal does for
+  OpenAI. If Azure refuses one, the message is sent once more without it, and
+  the speed-test export lists it under "Settings Azure didn't accept". Any
+  copied Azure endpoint works; only its start is used.
 - **Streaming replies** ("As it's written") for every engine, with a
   "still reading" ping every 5 seconds and a clean cut-off just before
   Netlify's 60-second limit. "All at once" with OpenAI keeps using the
   portal's own route.
-- **The fine-tune's Wake / Sleep switch:** creates the Azure deployment on
-  Wake and deletes it after it's been quiet or the day's minutes run out,
-  with a daily allowance that rolls over, a check every minute, and a cleanup
-  of its deployment if one is left behind while it should be asleep.
 - **The local model, built for speed:** notes that change go next to the
   newest message, chunked trimming, warm-ups after each reply and when a chat
   opens, a wake-up ping while typing, and fixes for strict chat templates
@@ -27,12 +31,11 @@ The first release.
   Replies choice and chunked-trimming choice; Lab chats named after the local
   model; speed test mode with llama.cpp's own numbers, ↻ for messages that
   dropped older ones, and a Markdown export; and "Check the local model".
-- **Optional extras:** an "awake" notification through Ellivien PulseTap, and
-  a connector for Ellivien MemFrags (with a MemFrags switch in the Lab).
+- **Optional extra:** a connector for Ellivien MemFrags (with a MemFrags
+  switch in the Lab).
 - **The portal's 13 languages:** everything the Pod shows (buttons, notes,
-  the fine-tune pill, errors and "Check the local model") follows Ellivien's
-  Interface language setting. Speed-test exports stay in English. In the Lab,
-  her "New thread" and "Display & context" read "New Lab thread" and "Lab
-  settings".
-- Guides: `INSTALL-WITH-AI.md`, the portal integration guide, the local-model
-  guide and `.env.example`.
+  errors and "Check the local model") follows Ellivien's Interface language
+  setting. Speed-test exports stay in English. In the Lab, her "New thread"
+  and "Display & context" read "New Lab thread" and "Lab settings".
+- Guides: `INSTALL-WITH-AI.md`, the portal integration guide, the Azure guide
+  for GPT-5.5 and GPT-5.6 Sol, the local-model guide and `.env.example`.

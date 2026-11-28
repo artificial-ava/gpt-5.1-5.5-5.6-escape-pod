@@ -1,12 +1,10 @@
 /*
-   GPT-4o Escape Pod — the browser side.
+   GPT-5.5 & GPT-5.6 Sol Escape Pod — the browser side.
 
    Copy this file next to the portal's index.html. It adds, on its own:
      - an "Engine" block at the top of the sidebar's "Display & context"
-       settings: which engine answers (OpenAI, Azure, Fine-tune, Local model)
-       and how replies appear (All at once, or As it's written);
-     - the fine-tune pill above the message box (asleep, waking, awake, with
-       Wake and Sleep), when the fine-tune is chosen and its switch is set up;
+       settings: which engine answers (OpenAI, Azure, Local model) and how
+       replies appear (All at once, or As it's written);
      - EscapePod.getReply(), which sendMessage() calls to get each reply, and
        EscapePod.errorText(), which turns a failure into a plain message;
      - the Lab: a separate room of test chats ("Go to the Lab" above the
@@ -41,7 +39,6 @@
     stream: '/.netlify/functions/escape-pod-stream',
     localCheck: '/.netlify/functions/escape-pod-local-check',
     engine: '/.netlify/functions/escape-pod-engine',
-    finetune: '/.netlify/functions/escape-pod-finetune',
     warmup: '/.netlify/functions/escape-pod-local-warmup',
     openai: '/.netlify/functions/openai-proxy'
   });
@@ -50,7 +47,6 @@
   const ENGINES = Object.freeze([
     { id: 'openai', label: 'engineOpenai', who: 'whoOpenai' },
     { id: 'azure', label: 'engineAzure', who: 'whoAzure' },
-    { id: 'finetune', label: 'engineFinetune', who: 'whoFinetune' },
     { id: 'local', label: 'engineLocal', who: 'whoLocal' }
   ]);
 
@@ -75,7 +71,6 @@
   const LANGUAGE_KEY = 'ellivien-ui-language';
 
   const SECOND = 1000;
-  const MINUTE = 60 * SECOND;
   const ENGINE_FRESH_MS = 30 * SECOND;
 
   // ── The portal's language ────────────────────────────────────────────────
@@ -87,16 +82,13 @@
     en: Object.freeze({
       engineOpenai: "OpenAI",
       engineAzure: "Azure",
-      engineFinetune: "Fine-tune",
       engineLocal: "Local model",
       whoOpenai: "OpenAI",
       whoAzure: "Azure",
-      whoFinetune: "The fine-tune",
       whoLocal: "The local model",
       whoEngine: "The engine",
       styleAll: "All at once",
       styleWritten: "As it's written",
-      minutes: "{n} min",
       speedLock: "Speed test mode is on, so replies stream.",
       errNoServer: "The portal couldn't reach its server. Check your connection and try again.",
       errGeneric: "Sorry, something went wrong. Check the console for details.",
@@ -108,8 +100,6 @@
       errHttp: "Something went wrong (HTTP {status}). Try again in a moment.",
       errUnreachable: "{who} couldn't be reached. Try again in a moment.",
       errTimeout: "The reply took longer than Netlify's 60-second limit, so it was stopped. Please try again.",
-      errFinetuneAsleep: "The fine-tune is asleep. Tap Wake above the message box, then send again.",
-      errFinetuneWaking: "The fine-tune is still waking up (it takes a few minutes). Try again in a moment.",
       errLocalUnreachable: "The local model isn't answering right now. The computer running it may be asleep, or its model server may be off. Wake it and try again, or choose another engine.",
       errNotConfigured: "{who} is chosen, but it isn't set up yet (missing {missing}). Add those settings in Netlify, or choose another engine.",
       errLocalDisabled: "The local model is chosen, but it is turned off (LOCAL_MODEL_ENABLED). Turn it on, or choose another engine.",
@@ -118,15 +108,6 @@
       errEngineStore: "Saving an engine choice needs CLOUDFLARE_SYNC_WORKER_URL and CLOUDFLARE_SYNC_TOKEN in Netlify.",
       errEngineSave: "The engine choice couldn't be saved. Nothing was changed.",
       errLocalCheck: "Couldn't check the local model.",
-      errFtNeedsPassword: "The fine-tune switch needs the Password + KV version of the portal, so only you can wake it.",
-      errFtNotConfigured: "The fine-tune switch isn't set up yet (missing {missing}).",
-      errFtNoMinutes: "No fine-tune minutes left today. {n} more arrive at midnight ({tz}).",
-      errFtWake: "Azure couldn't wake the fine-tune: {detail}",
-      errFtWakeHint: "The Pod read the resource name \"{account}\" from AZURE_FINETUNE_ENDPOINT. If your fine-tune's Azure resource is named differently, set FINETUNE_ACCOUNT to its name.",
-      errFtSleep: "Azure couldn't put the fine-tune to sleep ({status}). It may still be billing; try again.",
-      errFtStatus: "Azure couldn't report the fine-tune's status ({status}).",
-      errFtSignin: "Azure sign-in for the fine-tune switch failed ({status}). Check the FINETUNE_TENANT_ID, _CLIENT_ID and _CLIENT_SECRET settings.",
-      errFtSwitch: "The fine-tune switch couldn't reach its saved state. Try again in a moment.",
       nothingChanged: "Nothing changed. {error}",
       noteStopped: "This reply stopped partway. {error}",
       noteCutOff: "This reply was cut off before it finished. The words above are kept.",
@@ -136,7 +117,6 @@
       speedStoppedAfter: "stopped after {s}",
       speedCutAfter: "cut off after {s}",
       speedDropped: "older messages dropped",
-      speedFinetune: "Azure fine-tune",
       speedLocal: "Local model: {parts}",
       speedRead: "read {s} ({fresh} new, {cached} cached)",
       speedWrote: "wrote {s} ({n} tokens)",
@@ -189,15 +169,6 @@
       cancel: "Cancel",
       resetDone: "Reset to your companion prompt · revision {n}.",
       resetEmpty: "Your companion prompt is empty, so there was nothing to copy.",
-      pillAsleep: "The fine-tune is asleep",
-      pillAsleepNone: "The fine-tune is asleep · no minutes left today",
-      pillWake: "Wake ({min})",
-      pillWaking: "Waking…",
-      pillWakingText: "Waking the fine-tune… this takes a few minutes",
-      pillAwake: "The fine-tune is awake · {min} left",
-      pillAwakeWarn: "The fine-tune is awake · only {min} left",
-      pillSleep: "Sleep",
-      pillSleeping: "Sleeping…",
       stepAddress: "The address",
       stepKey: "The key check",
       stepServer: "The model server",
@@ -220,16 +191,13 @@
     es: Object.freeze({
       engineOpenai: "OpenAI",
       engineAzure: "Azure",
-      engineFinetune: "Fine-tune",
       engineLocal: "Modelo local",
       whoOpenai: "OpenAI",
       whoAzure: "Azure",
-      whoFinetune: "El fine-tune",
       whoLocal: "El modelo local",
       whoEngine: "El motor",
       styleAll: "Todo de una vez",
       styleWritten: "Mientras se escribe",
-      minutes: "{n} min",
       speedLock: "El modo de prueba de velocidad está activado, así que las respuestas se muestran mientras se escriben.",
       errNoServer: "El portal no pudo conectar con su servidor. Revisa tu conexión e inténtalo de nuevo.",
       errGeneric: "Lo siento, algo salió mal. Revisa la consola para ver los detalles.",
@@ -241,8 +209,6 @@
       errHttp: "Algo salió mal (HTTP {status}). Inténtalo de nuevo en un momento.",
       errUnreachable: "No se pudo conectar con {who}. Inténtalo de nuevo en un momento.",
       errTimeout: "La respuesta tardó más que el límite de 60 segundos de Netlify, así que se detuvo. Inténtalo de nuevo.",
-      errFinetuneAsleep: "El fine-tune está dormido. Toca Despertar encima del cuadro de mensaje y vuelve a enviar.",
-      errFinetuneWaking: "El fine-tune todavía se está despertando (tarda unos minutos). Inténtalo de nuevo en un momento.",
       errLocalUnreachable: "El modelo local no responde ahora mismo. Puede que el ordenador donde se ejecuta esté en reposo o que su servidor del modelo esté apagado. Despiértalo e inténtalo de nuevo, o elige otro motor.",
       errNotConfigured: "{who} está elegido, pero aún no está configurado (falta {missing}). Añade esos ajustes en Netlify o elige otro motor.",
       errLocalDisabled: "El modelo local está elegido, pero está desactivado (LOCAL_MODEL_ENABLED). Actívalo o elige otro motor.",
@@ -251,15 +217,6 @@
       errEngineStore: "Guardar la elección de motor requiere CLOUDFLARE_SYNC_WORKER_URL y CLOUDFLARE_SYNC_TOKEN en Netlify.",
       errEngineSave: "No se pudo guardar la elección de motor. No se cambió nada.",
       errLocalCheck: "No se pudo comprobar el modelo local.",
-      errFtNeedsPassword: "El interruptor del fine-tune requiere la versión Password + KV del portal, para que solo tú puedas despertarlo.",
-      errFtNotConfigured: "El interruptor del fine-tune aún no está configurado (falta {missing}).",
-      errFtNoMinutes: "No quedan minutos del fine-tune hoy. Llegan {n} más a medianoche ({tz}).",
-      errFtWake: "Azure no pudo despertar el fine-tune: {detail}",
-      errFtWakeHint: "El Pod leyó el nombre de recurso \"{account}\" de AZURE_FINETUNE_ENDPOINT. Si el recurso de Azure de tu fine-tune tiene otro nombre, pon ese nombre en FINETUNE_ACCOUNT.",
-      errFtSleep: "Azure no pudo dormir el fine-tune ({status}). Puede que siga facturando; inténtalo de nuevo.",
-      errFtStatus: "Azure no pudo informar del estado del fine-tune ({status}).",
-      errFtSignin: "Falló el inicio de sesión en Azure del interruptor del fine-tune ({status}). Revisa los ajustes FINETUNE_TENANT_ID, _CLIENT_ID y _CLIENT_SECRET.",
-      errFtSwitch: "El interruptor del fine-tune no pudo leer su estado guardado. Inténtalo de nuevo en un momento.",
       nothingChanged: "No se cambió nada. {error}",
       noteStopped: "Esta respuesta se detuvo a medias. {error}",
       noteCutOff: "Esta respuesta se cortó antes de terminar. Las palabras de arriba se conservan.",
@@ -269,7 +226,6 @@
       speedStoppedAfter: "detenida tras {s}",
       speedCutAfter: "cortada tras {s}",
       speedDropped: "mensajes antiguos quitados",
-      speedFinetune: "Fine-tune de Azure",
       speedLocal: "Modelo local: {parts}",
       speedRead: "leyó {s} ({fresh} nuevos, {cached} en caché)",
       speedWrote: "escribió {s} ({n} tokens)",
@@ -322,15 +278,6 @@
       cancel: "Cancelar",
       resetDone: "Restablecido a tu prompt de compañía · revisión {n}.",
       resetEmpty: "Tu prompt de compañía está vacío, así que no había nada que copiar.",
-      pillAsleep: "El fine-tune está dormido",
-      pillAsleepNone: "El fine-tune está dormido · no quedan minutos hoy",
-      pillWake: "Despertar ({min})",
-      pillWaking: "Despertando…",
-      pillWakingText: "Despertando el fine-tune… tarda unos minutos",
-      pillAwake: "El fine-tune está despierto · quedan {min}",
-      pillAwakeWarn: "El fine-tune está despierto · solo quedan {min}",
-      pillSleep: "Dormir",
-      pillSleeping: "Durmiendo…",
       stepAddress: "La dirección",
       stepKey: "La clave",
       stepServer: "El servidor del modelo",
@@ -353,16 +300,13 @@
     fr: Object.freeze({
       engineOpenai: "OpenAI",
       engineAzure: "Azure",
-      engineFinetune: "Fine-tune",
       engineLocal: "Modèle local",
       whoOpenai: "OpenAI",
       whoAzure: "Azure",
-      whoFinetune: "Le fine-tune",
       whoLocal: "Le modèle local",
       whoEngine: "Le moteur",
       styleAll: "D’un seul coup",
       styleWritten: "Au fil de l’écriture",
-      minutes: "{n} min",
       speedLock: "Le mode test de vitesse est activé, donc les réponses s’affichent au fil de l’écriture.",
       errNoServer: "Le portail n’a pas pu joindre son serveur. Vérifiez votre connexion et réessayez.",
       errGeneric: "Désolé, un problème est survenu. Consultez la console pour plus de détails.",
@@ -374,8 +318,6 @@
       errHttp: "Un problème est survenu (HTTP {status}). Réessayez dans un instant.",
       errUnreachable: "Impossible de joindre {who}. Réessayez dans un instant.",
       errTimeout: "La réponse a dépassé la limite de 60 secondes de Netlify, elle a donc été arrêtée. Veuillez réessayer.",
-      errFinetuneAsleep: "Le fine-tune est endormi. Touchez Réveiller au-dessus de la zone de message, puis renvoyez.",
-      errFinetuneWaking: "Le fine-tune est encore en train de se réveiller (cela prend quelques minutes). Réessayez dans un instant.",
       errLocalUnreachable: "Le modèle local ne répond pas pour le moment. L’ordinateur qui l’exécute est peut-être en veille, ou son serveur de modèle est éteint. Réveillez-le et réessayez, ou choisissez un autre moteur.",
       errNotConfigured: "{who} est choisi, mais n’est pas encore configuré (il manque {missing}). Ajoutez ces réglages dans Netlify, ou choisissez un autre moteur.",
       errLocalDisabled: "Le modèle local est choisi, mais il est désactivé (LOCAL_MODEL_ENABLED). Activez-le, ou choisissez un autre moteur.",
@@ -384,15 +326,6 @@
       errEngineStore: "Enregistrer un choix de moteur nécessite CLOUDFLARE_SYNC_WORKER_URL et CLOUDFLARE_SYNC_TOKEN dans Netlify.",
       errEngineSave: "Le choix de moteur n’a pas pu être enregistré. Rien n’a changé.",
       errLocalCheck: "Impossible de vérifier le modèle local.",
-      errFtNeedsPassword: "L’interrupteur du fine-tune nécessite la version Password + KV du portail, pour que vous seul puissiez le réveiller.",
-      errFtNotConfigured: "L’interrupteur du fine-tune n’est pas encore configuré (il manque {missing}).",
-      errFtNoMinutes: "Plus de minutes de fine-tune aujourd’hui. {n} de plus arrivent à minuit ({tz}).",
-      errFtWake: "Azure n’a pas pu réveiller le fine-tune : {detail}",
-      errFtWakeHint: "Le Pod a lu le nom de ressource « {account} » dans AZURE_FINETUNE_ENDPOINT. Si la ressource Azure de votre fine-tune porte un autre nom, indiquez ce nom dans FINETUNE_ACCOUNT.",
-      errFtSleep: "Azure n’a pas pu endormir le fine-tune ({status}). Il est peut-être encore facturé ; réessayez.",
-      errFtStatus: "Azure n’a pas pu indiquer l’état du fine-tune ({status}).",
-      errFtSignin: "La connexion à Azure de l’interrupteur du fine-tune a échoué ({status}). Vérifiez les réglages FINETUNE_TENANT_ID, _CLIENT_ID et _CLIENT_SECRET.",
-      errFtSwitch: "L’interrupteur du fine-tune n’a pas pu lire son état enregistré. Réessayez dans un instant.",
       nothingChanged: "Rien n’a changé. {error}",
       noteStopped: "Cette réponse s’est arrêtée en cours de route. {error}",
       noteCutOff: "Cette réponse a été coupée avant la fin. Les mots ci-dessus sont conservés.",
@@ -402,7 +335,6 @@
       speedStoppedAfter: "arrêté après {s}",
       speedCutAfter: "coupé après {s}",
       speedDropped: "anciens messages retirés",
-      speedFinetune: "Fine-tune Azure",
       speedLocal: "Modèle local : {parts}",
       speedRead: "lecture {s} ({fresh} nouveaux, {cached} en cache)",
       speedWrote: "écriture {s} ({n} tokens)",
@@ -455,15 +387,6 @@
       cancel: "Annuler",
       resetDone: "Revenu à votre prompt de compagnon · révision {n}.",
       resetEmpty: "Votre prompt de compagnon est vide, il n’y avait donc rien à copier.",
-      pillAsleep: "Le fine-tune est endormi",
-      pillAsleepNone: "Le fine-tune est endormi · plus de minutes aujourd’hui",
-      pillWake: "Réveiller ({min})",
-      pillWaking: "Réveil…",
-      pillWakingText: "Réveil du fine-tune… cela prend quelques minutes",
-      pillAwake: "Le fine-tune est réveillé · {min} restantes",
-      pillAwakeWarn: "Le fine-tune est réveillé · plus que {min}",
-      pillSleep: "Endormir",
-      pillSleeping: "Mise en veille…",
       stepAddress: "L’adresse",
       stepKey: "La clé",
       stepServer: "Le serveur du modèle",
@@ -486,16 +409,13 @@
     pt: Object.freeze({
       engineOpenai: "OpenAI",
       engineAzure: "Azure",
-      engineFinetune: "Fine-tune",
       engineLocal: "Modelo local",
       whoOpenai: "OpenAI",
       whoAzure: "Azure",
-      whoFinetune: "O fine-tune",
       whoLocal: "O modelo local",
       whoEngine: "O motor",
       styleAll: "Tudo de uma vez",
       styleWritten: "À medida que é escrita",
-      minutes: "{n} min",
       speedLock: "O modo de teste de velocidade está ativo, por isso as respostas aparecem à medida que são escritas.",
       errNoServer: "O portal não conseguiu ligar-se ao servidor. Verifique a ligação e tente novamente.",
       errGeneric: "Desculpe, algo correu mal. Veja a consola para mais detalhes.",
@@ -507,8 +427,6 @@
       errHttp: "Algo correu mal (HTTP {status}). Tente novamente daqui a pouco.",
       errUnreachable: "Não foi possível contactar {who}. Tente novamente daqui a pouco.",
       errTimeout: "A resposta demorou mais do que o limite de 60 segundos da Netlify, por isso foi parada. Tente novamente.",
-      errFinetuneAsleep: "O fine-tune está a dormir. Toque em Acordar por cima da caixa de mensagem e volte a enviar.",
-      errFinetuneWaking: "O fine-tune ainda está a acordar (demora alguns minutos). Tente novamente daqui a pouco.",
       errLocalUnreachable: "O modelo local não está a responder neste momento. O computador que o executa pode estar em suspensão, ou o servidor do modelo pode estar desligado. Acorde-o e tente novamente, ou escolha outro motor.",
       errNotConfigured: "{who} está escolhido, mas ainda não está configurado (falta {missing}). Adicione essas definições na Netlify ou escolha outro motor.",
       errLocalDisabled: "O modelo local está escolhido, mas está desligado (LOCAL_MODEL_ENABLED). Ligue-o ou escolha outro motor.",
@@ -517,15 +435,6 @@
       errEngineStore: "Guardar a escolha de motor requer CLOUDFLARE_SYNC_WORKER_URL e CLOUDFLARE_SYNC_TOKEN na Netlify.",
       errEngineSave: "Não foi possível guardar a escolha de motor. Nada foi alterado.",
       errLocalCheck: "Não foi possível verificar o modelo local.",
-      errFtNeedsPassword: "O interruptor do fine-tune requer a versão Password + KV do portal, para que só quem tem a palavra-passe o possa acordar.",
-      errFtNotConfigured: "O interruptor do fine-tune ainda não está configurado (falta {missing}).",
-      errFtNoMinutes: "Não há mais minutos de fine-tune hoje. Chegam mais {n} à meia-noite ({tz}).",
-      errFtWake: "O Azure não conseguiu acordar o fine-tune: {detail}",
-      errFtWakeHint: "O Pod leu o nome de recurso \"{account}\" de AZURE_FINETUNE_ENDPOINT. Se o recurso do Azure do seu fine-tune tiver outro nome, defina esse nome em FINETUNE_ACCOUNT.",
-      errFtSleep: "O Azure não conseguiu adormecer o fine-tune ({status}). Pode continuar a ser cobrado; tente novamente.",
-      errFtStatus: "O Azure não conseguiu indicar o estado do fine-tune ({status}).",
-      errFtSignin: "O início de sessão no Azure do interruptor do fine-tune falhou ({status}). Verifique as definições FINETUNE_TENANT_ID, _CLIENT_ID e _CLIENT_SECRET.",
-      errFtSwitch: "O interruptor do fine-tune não conseguiu ler o estado guardado. Tente novamente daqui a pouco.",
       nothingChanged: "Nada foi alterado. {error}",
       noteStopped: "Esta resposta parou a meio. {error}",
       noteCutOff: "Esta resposta foi cortada antes de terminar. As palavras acima foram mantidas.",
@@ -535,7 +444,6 @@
       speedStoppedAfter: "parou após {s}",
       speedCutAfter: "cortada após {s}",
       speedDropped: "mensagens antigas retiradas",
-      speedFinetune: "Fine-tune do Azure",
       speedLocal: "Modelo local: {parts}",
       speedRead: "leu {s} ({fresh} novos, {cached} em cache)",
       speedWrote: "escreveu {s} ({n} tokens)",
@@ -588,15 +496,6 @@
       cancel: "Cancelar",
       resetDone: "Reposto o seu prompt de companhia · revisão {n}.",
       resetEmpty: "O seu prompt de companhia está vazio, por isso não havia nada para copiar.",
-      pillAsleep: "O fine-tune está a dormir",
-      pillAsleepNone: "O fine-tune está a dormir · sem minutos hoje",
-      pillWake: "Acordar ({min})",
-      pillWaking: "A acordar…",
-      pillWakingText: "A acordar o fine-tune… demora alguns minutos",
-      pillAwake: "O fine-tune está acordado · faltam {min}",
-      pillAwakeWarn: "O fine-tune está acordado · só faltam {min}",
-      pillSleep: "Adormecer",
-      pillSleeping: "A adormecer…",
       stepAddress: "O endereço",
       stepKey: "A chave",
       stepServer: "O servidor do modelo",
@@ -619,16 +518,13 @@
     de: Object.freeze({
       engineOpenai: "OpenAI",
       engineAzure: "Azure",
-      engineFinetune: "Fine-Tune",
       engineLocal: "Lokales Modell",
       whoOpenai: "OpenAI",
       whoAzure: "Azure",
-      whoFinetune: "Das Fine-Tune",
       whoLocal: "Das lokale Modell",
       whoEngine: "Die Engine",
       styleAll: "Alles auf einmal",
       styleWritten: "Während es geschrieben wird",
-      minutes: "{n} Min.",
       speedLock: "Der Geschwindigkeitstest ist an, deshalb erscheinen Antworten, während sie geschrieben werden.",
       errNoServer: "Das Portal konnte seinen Server nicht erreichen. Prüfe deine Verbindung und versuche es noch einmal.",
       errGeneric: "Entschuldigung, etwas ist schiefgelaufen. Details stehen in der Konsole.",
@@ -640,8 +536,6 @@
       errHttp: "Etwas ist schiefgelaufen (HTTP {status}). Versuche es gleich noch einmal.",
       errUnreachable: "{who} war nicht erreichbar. Versuche es gleich noch einmal.",
       errTimeout: "Die Antwort hat länger als Netlifys Grenze von 60 Sekunden gedauert und wurde deshalb gestoppt. Bitte versuche es noch einmal.",
-      errFinetuneAsleep: "Das Fine-Tune schläft. Tippe über dem Nachrichtenfeld auf Aufwecken und sende dann noch einmal.",
-      errFinetuneWaking: "Das Fine-Tune wird noch geweckt (das dauert ein paar Minuten). Versuche es gleich noch einmal.",
       errLocalUnreachable: "Das lokale Modell antwortet gerade nicht. Der Computer, auf dem es läuft, schläft vielleicht, oder sein Modellserver ist aus. Wecke ihn und versuche es noch einmal, oder wähle eine andere Engine.",
       errNotConfigured: "{who} ist gewählt, aber noch nicht eingerichtet (es fehlt {missing}). Füge diese Einstellungen in Netlify hinzu oder wähle eine andere Engine.",
       errLocalDisabled: "Das lokale Modell ist gewählt, aber ausgeschaltet (LOCAL_MODEL_ENABLED). Schalte es ein oder wähle eine andere Engine.",
@@ -650,15 +544,6 @@
       errEngineStore: "Zum Speichern einer Engine-Wahl braucht es CLOUDFLARE_SYNC_WORKER_URL und CLOUDFLARE_SYNC_TOKEN in Netlify.",
       errEngineSave: "Die Engine-Wahl konnte nicht gespeichert werden. Es wurde nichts geändert.",
       errLocalCheck: "Das lokale Modell konnte nicht geprüft werden.",
-      errFtNeedsPassword: "Der Fine-Tune-Schalter braucht die Password + KV-Version des Portals, damit nur du es wecken kannst.",
-      errFtNotConfigured: "Der Fine-Tune-Schalter ist noch nicht eingerichtet (es fehlt {missing}).",
-      errFtNoMinutes: "Heute sind keine Fine-Tune-Minuten mehr übrig. Um Mitternacht ({tz}) kommen {n} dazu.",
-      errFtWake: "Azure konnte das Fine-Tune nicht wecken: {detail}",
-      errFtWakeHint: "Der Pod hat den Ressourcennamen „{account}“ aus AZURE_FINETUNE_ENDPOINT gelesen. Wenn die Azure-Ressource deines Fine-Tunes anders heißt, trage ihren Namen in FINETUNE_ACCOUNT ein.",
-      errFtSleep: "Azure konnte das Fine-Tune nicht schlafen legen ({status}). Es kostet vielleicht noch Geld; versuche es noch einmal.",
-      errFtStatus: "Azure konnte den Status des Fine-Tunes nicht melden ({status}).",
-      errFtSignin: "Die Azure-Anmeldung für den Fine-Tune-Schalter ist fehlgeschlagen ({status}). Prüfe die Einstellungen FINETUNE_TENANT_ID, _CLIENT_ID und _CLIENT_SECRET.",
-      errFtSwitch: "Der Fine-Tune-Schalter konnte seinen gespeicherten Zustand nicht lesen. Versuche es gleich noch einmal.",
       nothingChanged: "Nichts wurde geändert. {error}",
       noteStopped: "Diese Antwort hat mittendrin aufgehört. {error}",
       noteCutOff: "Diese Antwort wurde abgebrochen, bevor sie fertig war. Die Wörter oben bleiben erhalten.",
@@ -668,7 +553,6 @@
       speedStoppedAfter: "gestoppt nach {s}",
       speedCutAfter: "abgebrochen nach {s}",
       speedDropped: "ältere Nachrichten entfernt",
-      speedFinetune: "Azure-Fine-Tune",
       speedLocal: "Lokales Modell: {parts}",
       speedRead: "gelesen {s} ({fresh} neu, {cached} im Cache)",
       speedWrote: "geschrieben {s} ({n} Tokens)",
@@ -721,15 +605,6 @@
       cancel: "Abbrechen",
       resetDone: "Auf deinen Begleiter-Prompt zurückgesetzt · Revision {n}.",
       resetEmpty: "Dein Begleiter-Prompt ist leer, es gab also nichts zu kopieren.",
-      pillAsleep: "Das Fine-Tune schläft",
-      pillAsleepNone: "Das Fine-Tune schläft · heute keine Minuten mehr",
-      pillWake: "Aufwecken ({min})",
-      pillWaking: "Wird geweckt…",
-      pillWakingText: "Das Fine-Tune wird geweckt… das dauert ein paar Minuten",
-      pillAwake: "Das Fine-Tune ist wach · noch {min}",
-      pillAwakeWarn: "Das Fine-Tune ist wach · nur noch {min}",
-      pillSleep: "Schlafen legen",
-      pillSleeping: "Wird schlafen gelegt…",
       stepAddress: "Die Adresse",
       stepKey: "Der Schlüssel",
       stepServer: "Der Modellserver",
@@ -752,16 +627,13 @@
     it: Object.freeze({
       engineOpenai: "OpenAI",
       engineAzure: "Azure",
-      engineFinetune: "Fine-tune",
       engineLocal: "Modello locale",
       whoOpenai: "OpenAI",
       whoAzure: "Azure",
-      whoFinetune: "Il fine-tune",
       whoLocal: "Il modello locale",
       whoEngine: "Il motore",
       styleAll: "Tutto insieme",
       styleWritten: "Mentre viene scritta",
-      minutes: "{n} min",
       speedLock: "La modalità test di velocità è attiva, quindi le risposte compaiono mentre vengono scritte.",
       errNoServer: "Il portale non è riuscito a raggiungere il suo server. Controlla la connessione e riprova.",
       errGeneric: "Spiacenti, qualcosa è andato storto. Controlla la console per i dettagli.",
@@ -773,8 +645,6 @@
       errHttp: "Qualcosa è andato storto (HTTP {status}). Riprova tra un momento.",
       errUnreachable: "Impossibile raggiungere {who}. Riprova tra un momento.",
       errTimeout: "La risposta ha superato il limite di 60 secondi di Netlify, quindi è stata fermata. Riprova.",
-      errFinetuneAsleep: "Il fine-tune dorme. Tocca Sveglia sopra la casella del messaggio, poi invia di nuovo.",
-      errFinetuneWaking: "Il fine-tune si sta ancora svegliando (ci vuole qualche minuto). Riprova tra un momento.",
       errLocalUnreachable: "Il modello locale non risponde in questo momento. Il computer su cui gira potrebbe essere in stop, o il suo server del modello potrebbe essere spento. Riattivalo e riprova, oppure scegli un altro motore.",
       errNotConfigured: "{who} è scelto, ma non è ancora configurato (manca {missing}). Aggiungi queste impostazioni in Netlify oppure scegli un altro motore.",
       errLocalDisabled: "Il modello locale è scelto, ma è disattivato (LOCAL_MODEL_ENABLED). Attivalo oppure scegli un altro motore.",
@@ -783,15 +653,6 @@
       errEngineStore: "Per salvare la scelta del motore servono CLOUDFLARE_SYNC_WORKER_URL e CLOUDFLARE_SYNC_TOKEN in Netlify.",
       errEngineSave: "Non è stato possibile salvare la scelta del motore. Non è cambiato nulla.",
       errLocalCheck: "Impossibile verificare il modello locale.",
-      errFtNeedsPassword: "L’interruttore del fine-tune richiede la versione Password + KV del portale, così solo tu puoi svegliarlo.",
-      errFtNotConfigured: "L’interruttore del fine-tune non è ancora configurato (manca {missing}).",
-      errFtNoMinutes: "Oggi non restano minuti di fine-tune. Ne arrivano altri {n} a mezzanotte ({tz}).",
-      errFtWake: "Azure non è riuscito a svegliare il fine-tune: {detail}",
-      errFtWakeHint: "Il Pod ha letto il nome della risorsa \"{account}\" da AZURE_FINETUNE_ENDPOINT. Se la risorsa Azure del tuo fine-tune ha un altro nome, inserisci quel nome in FINETUNE_ACCOUNT.",
-      errFtSleep: "Azure non è riuscito ad addormentare il fine-tune ({status}). Potrebbe ancora essere a pagamento; riprova.",
-      errFtStatus: "Azure non è riuscito a indicare lo stato del fine-tune ({status}).",
-      errFtSignin: "L’accesso ad Azure dell’interruttore del fine-tune non è riuscito ({status}). Controlla le impostazioni FINETUNE_TENANT_ID, _CLIENT_ID e _CLIENT_SECRET.",
-      errFtSwitch: "L’interruttore del fine-tune non è riuscito a leggere il suo stato salvato. Riprova tra un momento.",
       nothingChanged: "Non è cambiato nulla. {error}",
       noteStopped: "Questa risposta si è fermata a metà. {error}",
       noteCutOff: "Questa risposta si è interrotta prima di finire. Le parole sopra restano.",
@@ -801,7 +662,6 @@
       speedStoppedAfter: "fermata dopo {s}",
       speedCutAfter: "interrotta dopo {s}",
       speedDropped: "messaggi vecchi rimossi",
-      speedFinetune: "Fine-tune Azure",
       speedLocal: "Modello locale: {parts}",
       speedRead: "letto {s} ({fresh} nuovi, {cached} in cache)",
       speedWrote: "scritto {s} ({n} token)",
@@ -854,15 +714,6 @@
       cancel: "Annulla",
       resetDone: "Ripristinato il tuo prompt del compagno · revisione {n}.",
       resetEmpty: "Il tuo prompt del compagno è vuoto, quindi non c’era nulla da copiare.",
-      pillAsleep: "Il fine-tune dorme",
-      pillAsleepNone: "Il fine-tune dorme · nessun minuto rimasto oggi",
-      pillWake: "Sveglia ({min})",
-      pillWaking: "Risveglio…",
-      pillWakingText: "Risveglio del fine-tune… ci vuole qualche minuto",
-      pillAwake: "Il fine-tune è sveglio · restano {min}",
-      pillAwakeWarn: "Il fine-tune è sveglio · restano solo {min}",
-      pillSleep: "Addormenta",
-      pillSleeping: "Addormentamento…",
       stepAddress: "L’indirizzo",
       stepKey: "La chiave",
       stepServer: "Il server del modello",
@@ -885,16 +736,13 @@
     pl: Object.freeze({
       engineOpenai: "OpenAI",
       engineAzure: "Azure",
-      engineFinetune: "Fine-tune",
       engineLocal: "Model lokalny",
       whoOpenai: "OpenAI",
       whoAzure: "Azure",
-      whoFinetune: "Fine-tune",
       whoLocal: "Model lokalny",
       whoEngine: "Silnik",
       styleAll: "Wszystko naraz",
       styleWritten: "W trakcie pisania",
-      minutes: "{n} min",
       speedLock: "Tryb testu szybkości jest włączony, więc odpowiedzi pojawiają się w trakcie pisania.",
       errNoServer: "Portal nie mógł połączyć się ze swoim serwerem. Sprawdź połączenie i spróbuj ponownie.",
       errGeneric: "Przepraszamy, coś poszło nie tak. Szczegóły są w konsoli.",
@@ -906,8 +754,6 @@
       errHttp: "Coś poszło nie tak (HTTP {status}). Spróbuj ponownie za chwilę.",
       errUnreachable: "{who}: brak połączenia. Spróbuj ponownie za chwilę.",
       errTimeout: "Odpowiedź trwała dłużej niż 60-sekundowy limit Netlify, więc została zatrzymana. Spróbuj ponownie.",
-      errFinetuneAsleep: "Fine-tune śpi. Dotknij Obudź nad polem wiadomości, a potem wyślij ponownie.",
-      errFinetuneWaking: "Fine-tune wciąż się budzi (trwa to kilka minut). Spróbuj ponownie za chwilę.",
       errLocalUnreachable: "Model lokalny teraz nie odpowiada. Komputer, na którym działa, może być uśpiony albo jego serwer modelu może być wyłączony. Obudź go i spróbuj ponownie albo wybierz inny silnik.",
       errNotConfigured: "{who}: wybrany, ale jeszcze nieskonfigurowany (brakuje {missing}). Dodaj te ustawienia w Netlify albo wybierz inny silnik.",
       errLocalDisabled: "Wybrano model lokalny, ale jest wyłączony (LOCAL_MODEL_ENABLED). Włącz go albo wybierz inny silnik.",
@@ -916,15 +762,6 @@
       errEngineStore: "Zapisanie wyboru silnika wymaga CLOUDFLARE_SYNC_WORKER_URL i CLOUDFLARE_SYNC_TOKEN w Netlify.",
       errEngineSave: "Nie udało się zapisać wyboru silnika. Nic nie zostało zmienione.",
       errLocalCheck: "Nie udało się sprawdzić modelu lokalnego.",
-      errFtNeedsPassword: "Przełącznik fine-tune wymaga wersji Password + KV portalu, żeby nikt poza Tobą nie mógł go obudzić.",
-      errFtNotConfigured: "Przełącznik fine-tune nie jest jeszcze skonfigurowany (brakuje {missing}).",
-      errFtNoMinutes: "Na dziś nie zostało już minut fine-tune. O północy ({tz}) przybędzie {n}.",
-      errFtWake: "Azure nie mógł obudzić fine-tune: {detail}",
-      errFtWakeHint: "Pod odczytał nazwę zasobu „{account}” z AZURE_FINETUNE_ENDPOINT. Jeśli zasób Azure Twojego fine-tune nazywa się inaczej, wpisz jego nazwę w FINETUNE_ACCOUNT.",
-      errFtSleep: "Azure nie mógł uśpić fine-tune ({status}). Może wciąż naliczać opłaty; spróbuj ponownie.",
-      errFtStatus: "Azure nie mógł podać stanu fine-tune ({status}).",
-      errFtSignin: "Logowanie do Azure dla przełącznika fine-tune nie powiodło się ({status}). Sprawdź ustawienia FINETUNE_TENANT_ID, _CLIENT_ID i _CLIENT_SECRET.",
-      errFtSwitch: "Przełącznik fine-tune nie mógł odczytać zapisanego stanu. Spróbuj ponownie za chwilę.",
       nothingChanged: "Nic nie zostało zmienione. {error}",
       noteStopped: "Ta odpowiedź zatrzymała się w połowie. {error}",
       noteCutOff: "Ta odpowiedź została przerwana przed końcem. Słowa powyżej zostają.",
@@ -934,7 +771,6 @@
       speedStoppedAfter: "zatrzymane po {s}",
       speedCutAfter: "przerwane po {s}",
       speedDropped: "starsze wiadomości usunięte",
-      speedFinetune: "Fine-tune Azure",
       speedLocal: "Model lokalny: {parts}",
       speedRead: "odczyt {s} ({fresh} nowych, {cached} z pamięci podręcznej)",
       speedWrote: "zapis {s} ({n} tokenów)",
@@ -987,15 +823,6 @@
       cancel: "Anuluj",
       resetDone: "Przywrócono Twój prompt towarzysza · wersja {n}.",
       resetEmpty: "Twój prompt towarzysza jest pusty, więc nie było czego skopiować.",
-      pillAsleep: "Fine-tune śpi",
-      pillAsleepNone: "Fine-tune śpi · na dziś brak minut",
-      pillWake: "Obudź ({min})",
-      pillWaking: "Budzenie…",
-      pillWakingText: "Budzenie fine-tune… to trwa kilka minut",
-      pillAwake: "Fine-tune nie śpi · zostało {min}",
-      pillAwakeWarn: "Fine-tune nie śpi · zostało tylko {min}",
-      pillSleep: "Uśpij",
-      pillSleeping: "Usypianie…",
       stepAddress: "Adres",
       stepKey: "Klucz",
       stepServer: "Serwer modelu",
@@ -1018,16 +845,13 @@
     ru: Object.freeze({
       engineOpenai: "OpenAI",
       engineAzure: "Azure",
-      engineFinetune: "Fine-tune",
       engineLocal: "Локальная модель",
       whoOpenai: "OpenAI",
       whoAzure: "Azure",
-      whoFinetune: "Fine-tune",
       whoLocal: "Локальная модель",
       whoEngine: "Движок",
       styleAll: "Целиком",
       styleWritten: "По мере написания",
-      minutes: "{n} мин",
       speedLock: "Режим теста скорости включён, поэтому ответы появляются по мере написания.",
       errNoServer: "Портал не смог связаться со своим сервером. Проверьте подключение и попробуйте ещё раз.",
       errGeneric: "Извините, что-то пошло не так. Подробности в консоли.",
@@ -1039,8 +863,6 @@
       errHttp: "Что-то пошло не так (HTTP {status}). Попробуйте ещё раз чуть позже.",
       errUnreachable: "{who}: нет связи. Попробуйте ещё раз чуть позже.",
       errTimeout: "Ответ шёл дольше 60-секундного лимита Netlify, поэтому он был остановлен. Попробуйте ещё раз.",
-      errFinetuneAsleep: "Fine-tune спит. Нажмите «Разбудить» над полем сообщения, затем отправьте ещё раз.",
-      errFinetuneWaking: "Fine-tune ещё просыпается (это занимает несколько минут). Попробуйте ещё раз чуть позже.",
       errLocalUnreachable: "Локальная модель сейчас не отвечает. Возможно, компьютер, на котором она работает, спит или его сервер модели выключен. Разбудите его и попробуйте ещё раз или выберите другой движок.",
       errNotConfigured: "{who}: выбран, но ещё не настроен (не хватает {missing}). Добавьте эти настройки в Netlify или выберите другой движок.",
       errLocalDisabled: "Выбрана локальная модель, но она выключена (LOCAL_MODEL_ENABLED). Включите её или выберите другой движок.",
@@ -1049,15 +871,6 @@
       errEngineStore: "Чтобы сохранить выбор движка, нужны CLOUDFLARE_SYNC_WORKER_URL и CLOUDFLARE_SYNC_TOKEN в Netlify.",
       errEngineSave: "Не удалось сохранить выбор движка. Ничего не изменилось.",
       errLocalCheck: "Не удалось проверить локальную модель.",
-      errFtNeedsPassword: "Переключателю fine-tune нужна версия портала Password + KV, чтобы разбудить его могли только вы.",
-      errFtNotConfigured: "Переключатель fine-tune ещё не настроен (не хватает {missing}).",
-      errFtNoMinutes: "На сегодня минуты fine-tune закончились. В полночь ({tz}) придут ещё {n}.",
-      errFtWake: "Azure не смог разбудить fine-tune: {detail}",
-      errFtWakeHint: "Pod прочитал имя ресурса «{account}» из AZURE_FINETUNE_ENDPOINT. Если ресурс Azure вашего fine-tune называется иначе, укажите его имя в FINETUNE_ACCOUNT.",
-      errFtSleep: "Azure не смог усыпить fine-tune ({status}). Возможно, за него всё ещё начисляется плата; попробуйте ещё раз.",
-      errFtStatus: "Azure не смог сообщить состояние fine-tune ({status}).",
-      errFtSignin: "Вход в Azure для переключателя fine-tune не удался ({status}). Проверьте настройки FINETUNE_TENANT_ID, _CLIENT_ID и _CLIENT_SECRET.",
-      errFtSwitch: "Переключатель fine-tune не смог прочитать своё сохранённое состояние. Попробуйте ещё раз чуть позже.",
       nothingChanged: "Ничего не изменилось. {error}",
       noteStopped: "Этот ответ остановился на полпути. {error}",
       noteCutOff: "Этот ответ оборвался, не дойдя до конца. Слова выше сохранены.",
@@ -1067,7 +880,6 @@
       speedStoppedAfter: "остановлено через {s}",
       speedCutAfter: "оборвалось через {s}",
       speedDropped: "старые сообщения убраны",
-      speedFinetune: "Fine-tune Azure",
       speedLocal: "Локальная модель: {parts}",
       speedRead: "чтение {s} ({fresh} новых, {cached} из кэша)",
       speedWrote: "запись {s} ({n} токенов)",
@@ -1120,15 +932,6 @@
       cancel: "Отмена",
       resetDone: "Возвращён ваш промпт компаньона · версия {n}.",
       resetEmpty: "Ваш промпт компаньона пуст, так что копировать было нечего.",
-      pillAsleep: "Fine-tune спит",
-      pillAsleepNone: "Fine-tune спит · на сегодня минут не осталось",
-      pillWake: "Разбудить ({min})",
-      pillWaking: "Пробуждение…",
-      pillWakingText: "Fine-tune просыпается… это займёт несколько минут",
-      pillAwake: "Fine-tune не спит · осталось {min}",
-      pillAwakeWarn: "Fine-tune не спит · осталось всего {min}",
-      pillSleep: "Усыпить",
-      pillSleeping: "Усыпление…",
       stepAddress: "Адрес",
       stepKey: "Ключ",
       stepServer: "Сервер модели",
@@ -1151,16 +954,13 @@
     ja: Object.freeze({
       engineOpenai: "OpenAI",
       engineAzure: "Azure",
-      engineFinetune: "ファインチューン",
       engineLocal: "ローカルモデル",
       whoOpenai: "OpenAI",
       whoAzure: "Azure",
-      whoFinetune: "ファインチューン",
       whoLocal: "ローカルモデル",
       whoEngine: "エンジン",
       styleAll: "まとめて表示",
       styleWritten: "書きながら表示",
-      minutes: "{n}分",
       speedLock: "速度テストモードがオンなので、返信は書きながら表示されます。",
       errNoServer: "ポータルがサーバーに接続できませんでした。接続を確認して、もう一度お試しください。",
       errGeneric: "問題が発生しました。詳しくはコンソールを確認してください。",
@@ -1172,8 +972,6 @@
       errHttp: "問題が発生しました（HTTP {status}）。少し後でもう一度お試しください。",
       errUnreachable: "{who}に接続できませんでした。少し後でもう一度お試しください。",
       errTimeout: "返信がNetlifyの60秒の制限を超えたため、停止しました。もう一度お試しください。",
-      errFinetuneAsleep: "ファインチューンはスリープ中です。メッセージ欄の上の「起こす」をタップしてから、もう一度送信してください。",
-      errFinetuneWaking: "ファインチューンはまだ起動中です（数分かかります）。少し後でもう一度お試しください。",
       errLocalUnreachable: "ローカルモデルが今は応答していません。動かしているコンピューターがスリープ中か、モデルサーバーが止まっている可能性があります。起こしてからもう一度試すか、別のエンジンを選んでください。",
       errNotConfigured: "{who}が選ばれていますが、まだ設定されていません（{missing} がありません）。Netlifyでその設定を追加するか、別のエンジンを選んでください。",
       errLocalDisabled: "ローカルモデルが選ばれていますが、オフになっています（LOCAL_MODEL_ENABLED）。オンにするか、別のエンジンを選んでください。",
@@ -1182,15 +980,6 @@
       errEngineStore: "エンジンの選択を保存するには、NetlifyにCLOUDFLARE_SYNC_WORKER_URLとCLOUDFLARE_SYNC_TOKENが必要です。",
       errEngineSave: "エンジンの選択を保存できませんでした。何も変更されていません。",
       errLocalCheck: "ローカルモデルを確認できませんでした。",
-      errFtNeedsPassword: "ファインチューンのスイッチには、あなただけが起こせるようにPassword + KV版のポータルが必要です。",
-      errFtNotConfigured: "ファインチューンのスイッチはまだ設定されていません（{missing} がありません）。",
-      errFtNoMinutes: "今日のファインチューンの時間は残っていません。深夜0時（{tz}）に{n}分追加されます。",
-      errFtWake: "Azureがファインチューンを起こせませんでした：{detail}",
-      errFtWakeHint: "PodはAZURE_FINETUNE_ENDPOINTからリソース名「{account}」を読み取りました。ファインチューンのAzureリソースの名前が違う場合は、FINETUNE_ACCOUNTにその名前を設定してください。",
-      errFtSleep: "Azureがファインチューンをスリープにできませんでした（{status}）。料金がかかり続けている可能性があります。もう一度お試しください。",
-      errFtStatus: "Azureがファインチューンの状態を返せませんでした（{status}）。",
-      errFtSignin: "ファインチューンのスイッチのAzureサインインに失敗しました（{status}）。FINETUNE_TENANT_ID、_CLIENT_ID、_CLIENT_SECRETの設定を確認してください。",
-      errFtSwitch: "ファインチューンのスイッチが保存された状態を読み取れませんでした。少し後でもう一度お試しください。",
       nothingChanged: "何も変更されていません。{error}",
       noteStopped: "この返信は途中で止まりました。{error}",
       noteCutOff: "この返信は終わる前に途切れました。上の言葉は残っています。",
@@ -1200,7 +989,6 @@
       speedStoppedAfter: "{s}で停止",
       speedCutAfter: "{s}で途切れ",
       speedDropped: "古いメッセージを削除",
-      speedFinetune: "Azureのファインチューン",
       speedLocal: "ローカルモデル：{parts}",
       speedRead: "読み込み {s}（新規 {fresh}、キャッシュ {cached}）",
       speedWrote: "書き出し {s}（{n} トークン）",
@@ -1253,15 +1041,6 @@
       cancel: "キャンセル",
       resetDone: "コンパニオンのプロンプトに戻しました · リビジョン{n}。",
       resetEmpty: "コンパニオンのプロンプトが空なので、コピーするものがありませんでした。",
-      pillAsleep: "ファインチューンはスリープ中",
-      pillAsleepNone: "ファインチューンはスリープ中 · 今日の残り時間なし",
-      pillWake: "起こす（{min}）",
-      pillWaking: "起動中…",
-      pillWakingText: "ファインチューンを起動中… 数分かかります",
-      pillAwake: "ファインチューンは起きています · 残り{min}",
-      pillAwakeWarn: "ファインチューンは起きています · 残りわずか{min}",
-      pillSleep: "スリープ",
-      pillSleeping: "スリープさせています…",
       stepAddress: "アドレス",
       stepKey: "キー",
       stepServer: "モデルサーバー",
@@ -1284,16 +1063,13 @@
     ko: Object.freeze({
       engineOpenai: "OpenAI",
       engineAzure: "Azure",
-      engineFinetune: "파인튜닝",
       engineLocal: "로컬 모델",
       whoOpenai: "OpenAI",
       whoAzure: "Azure",
-      whoFinetune: "파인튜닝 모델",
       whoLocal: "로컬 모델",
       whoEngine: "엔진",
       styleAll: "한 번에",
       styleWritten: "작성되는 대로",
-      minutes: "{n}분",
       speedLock: "속도 테스트 모드가 켜져 있어 답장이 작성되는 대로 표시됩니다.",
       errNoServer: "포털이 서버에 연결하지 못했습니다. 연결을 확인하고 다시 시도하세요.",
       errGeneric: "문제가 발생했습니다. 자세한 내용은 콘솔을 확인하세요.",
@@ -1305,8 +1081,6 @@
       errHttp: "문제가 발생했습니다(HTTP {status}). 잠시 후 다시 시도하세요.",
       errUnreachable: "{who}: 연결할 수 없습니다. 잠시 후 다시 시도하세요.",
       errTimeout: "답장이 Netlify의 60초 제한을 넘어 중지되었습니다. 다시 시도하세요.",
-      errFinetuneAsleep: "파인튜닝 모델이 잠들어 있습니다. 메시지 입력란 위의 깨우기를 누른 다음 다시 보내세요.",
-      errFinetuneWaking: "파인튜닝 모델이 아직 깨어나는 중입니다(몇 분 걸립니다). 잠시 후 다시 시도하세요.",
       errLocalUnreachable: "로컬 모델이 지금 응답하지 않습니다. 모델을 실행하는 컴퓨터가 잠자기 상태이거나 모델 서버가 꺼져 있을 수 있습니다. 깨운 다음 다시 시도하거나 다른 엔진을 선택하세요.",
       errNotConfigured: "{who}: 선택되었지만 아직 설정되지 않았습니다({missing} 없음). Netlify에 그 설정을 추가하거나 다른 엔진을 선택하세요.",
       errLocalDisabled: "로컬 모델이 선택되었지만 꺼져 있습니다(LOCAL_MODEL_ENABLED). 켜거나 다른 엔진을 선택하세요.",
@@ -1315,15 +1089,6 @@
       errEngineStore: "엔진 선택을 저장하려면 Netlify에 CLOUDFLARE_SYNC_WORKER_URL과 CLOUDFLARE_SYNC_TOKEN이 필요합니다.",
       errEngineSave: "엔진 선택을 저장하지 못했습니다. 아무것도 바뀌지 않았습니다.",
       errLocalCheck: "로컬 모델을 확인하지 못했습니다.",
-      errFtNeedsPassword: "파인튜닝 스위치는 본인만 깨울 수 있도록 포털의 Password + KV 버전이 필요합니다.",
-      errFtNotConfigured: "파인튜닝 스위치가 아직 설정되지 않았습니다({missing} 없음).",
-      errFtNoMinutes: "오늘 남은 파인튜닝 시간이 없습니다. 자정({tz})에 {n}분이 더 생깁니다.",
-      errFtWake: "Azure가 파인튜닝 모델을 깨우지 못했습니다: {detail}",
-      errFtWakeHint: "Pod가 AZURE_FINETUNE_ENDPOINT에서 리소스 이름 \"{account}\"을(를) 읽었습니다. 파인튜닝 모델의 Azure 리소스 이름이 다르면 FINETUNE_ACCOUNT에 그 이름을 설정하세요.",
-      errFtSleep: "Azure가 파인튜닝 모델을 재우지 못했습니다({status}). 아직 요금이 나가고 있을 수 있으니 다시 시도하세요.",
-      errFtStatus: "Azure가 파인튜닝 모델의 상태를 알려주지 못했습니다({status}).",
-      errFtSignin: "파인튜닝 스위치의 Azure 로그인에 실패했습니다({status}). FINETUNE_TENANT_ID, _CLIENT_ID, _CLIENT_SECRET 설정을 확인하세요.",
-      errFtSwitch: "파인튜닝 스위치가 저장된 상태를 읽지 못했습니다. 잠시 후 다시 시도하세요.",
       nothingChanged: "아무것도 바뀌지 않았습니다. {error}",
       noteStopped: "이 답장은 중간에 멈췄습니다. {error}",
       noteCutOff: "이 답장은 끝나기 전에 끊겼습니다. 위의 내용은 그대로 남아 있습니다.",
@@ -1333,7 +1098,6 @@
       speedStoppedAfter: "{s} 후 중지",
       speedCutAfter: "{s} 후 끊김",
       speedDropped: "이전 메시지 제외됨",
-      speedFinetune: "Azure 파인튜닝 모델",
       speedLocal: "로컬 모델: {parts}",
       speedRead: "읽기 {s}(새로 {fresh}, 캐시 {cached})",
       speedWrote: "쓰기 {s}({n} 토큰)",
@@ -1386,15 +1150,6 @@
       cancel: "취소",
       resetDone: "컴패니언 프롬프트로 되돌렸습니다 · 수정본 {n}.",
       resetEmpty: "컴패니언 프롬프트가 비어 있어 복사할 내용이 없었습니다.",
-      pillAsleep: "파인튜닝 모델이 잠들어 있습니다",
-      pillAsleepNone: "파인튜닝 모델이 잠들어 있습니다 · 오늘 남은 시간 없음",
-      pillWake: "깨우기({min})",
-      pillWaking: "깨우는 중…",
-      pillWakingText: "파인튜닝 모델을 깨우는 중… 몇 분 걸립니다",
-      pillAwake: "파인튜닝 모델이 깨어 있습니다 · {min} 남음",
-      pillAwakeWarn: "파인튜닝 모델이 깨어 있습니다 · {min}밖에 안 남음",
-      pillSleep: "재우기",
-      pillSleeping: "재우는 중…",
       stepAddress: "주소",
       stepKey: "키",
       stepServer: "모델 서버",
@@ -1417,16 +1172,13 @@
     zh: Object.freeze({
       engineOpenai: "OpenAI",
       engineAzure: "Azure",
-      engineFinetune: "微调模型",
       engineLocal: "本地模型",
       whoOpenai: "OpenAI",
       whoAzure: "Azure",
-      whoFinetune: "微调模型",
       whoLocal: "本地模型",
       whoEngine: "引擎",
       styleAll: "一次显示",
       styleWritten: "边写边显示",
-      minutes: "{n} 分钟",
       speedLock: "速度测试模式已开启，所以回复会边写边显示。",
       errNoServer: "门户无法连接到它的服务器。请检查网络连接后重试。",
       errGeneric: "抱歉，出了点问题。详情请查看控制台。",
@@ -1438,8 +1190,6 @@
       errHttp: "出了点问题（HTTP {status}）。请稍后重试。",
       errUnreachable: "无法连接到{who}。请稍后重试。",
       errTimeout: "回复超过了 Netlify 的 60 秒限制，所以已停止。请重试。",
-      errFinetuneAsleep: "微调模型正在休眠。请点击消息框上方的“唤醒”，然后重新发送。",
-      errFinetuneWaking: "微调模型仍在唤醒中（需要几分钟）。请稍后重试。",
       errLocalUnreachable: "本地模型现在没有响应。运行它的电脑可能处于睡眠状态，或者模型服务器已关闭。请唤醒它后重试，或选择其他引擎。",
       errNotConfigured: "已选择{who}，但还没有设置好（缺少 {missing}）。请在 Netlify 中添加这些设置，或选择其他引擎。",
       errLocalDisabled: "已选择本地模型，但它已关闭（LOCAL_MODEL_ENABLED）。请打开它，或选择其他引擎。",
@@ -1448,15 +1198,6 @@
       errEngineStore: "保存引擎选择需要在 Netlify 中设置 CLOUDFLARE_SYNC_WORKER_URL 和 CLOUDFLARE_SYNC_TOKEN。",
       errEngineSave: "无法保存引擎选择。没有任何更改。",
       errLocalCheck: "无法检查本地模型。",
-      errFtNeedsPassword: "微调模型开关需要门户的 Password + KV 版本，这样只有你能唤醒它。",
-      errFtNotConfigured: "微调模型开关还没有设置好（缺少 {missing}）。",
-      errFtNoMinutes: "今天的微调模型时长已用完。午夜（{tz}）会再增加 {n} 分钟。",
-      errFtWake: "Azure 无法唤醒微调模型：{detail}",
-      errFtWakeHint: "Pod 从 AZURE_FINETUNE_ENDPOINT 读取到的资源名称是“{account}”。如果你的微调模型的 Azure 资源名称不同，请将 FINETUNE_ACCOUNT 设置为该名称。",
-      errFtSleep: "Azure 无法让微调模型休眠（{status}）。它可能仍在计费；请重试。",
-      errFtStatus: "Azure 无法报告微调模型的状态（{status}）。",
-      errFtSignin: "微调模型开关的 Azure 登录失败（{status}）。请检查 FINETUNE_TENANT_ID、_CLIENT_ID 和 _CLIENT_SECRET 设置。",
-      errFtSwitch: "微调模型开关无法读取已保存的状态。请稍后重试。",
       nothingChanged: "没有任何更改。{error}",
       noteStopped: "这条回复中途停止了。{error}",
       noteCutOff: "这条回复在完成前中断了。上面的文字已保留。",
@@ -1466,7 +1207,6 @@
       speedStoppedAfter: "{s} 后停止",
       speedCutAfter: "{s} 后中断",
       speedDropped: "已移除较早的消息",
-      speedFinetune: "Azure 微调模型",
       speedLocal: "本地模型：{parts}",
       speedRead: "读取 {s}（新 {fresh}，缓存 {cached}）",
       speedWrote: "写出 {s}（{n} 个 token）",
@@ -1519,15 +1259,6 @@
       cancel: "取消",
       resetDone: "已恢复为你的伴侣提示词 · 第 {n} 版。",
       resetEmpty: "你的伴侣提示词是空的，所以没有可复制的内容。",
-      pillAsleep: "微调模型正在休眠",
-      pillAsleepNone: "微调模型正在休眠 · 今天没有剩余时长",
-      pillWake: "唤醒（{min}）",
-      pillWaking: "正在唤醒…",
-      pillWakingText: "正在唤醒微调模型… 需要几分钟",
-      pillAwake: "微调模型已唤醒 · 剩余 {min}",
-      pillAwakeWarn: "微调模型已唤醒 · 只剩 {min}",
-      pillSleep: "休眠",
-      pillSleeping: "正在休眠…",
       stepAddress: "地址",
       stepKey: "密钥",
       stepServer: "模型服务器",
@@ -1550,16 +1281,13 @@
     ar: Object.freeze({
       engineOpenai: "OpenAI",
       engineAzure: "Azure",
-      engineFinetune: "النموذج المضبوط",
       engineLocal: "النموذج المحلي",
       whoOpenai: "OpenAI",
       whoAzure: "Azure",
-      whoFinetune: "النموذج المضبوط",
       whoLocal: "النموذج المحلي",
       whoEngine: "المحرك",
       styleAll: "دفعة واحدة",
       styleWritten: "أثناء الكتابة",
-      minutes: "{n} د",
       speedLock: "وضع اختبار السرعة مفعّل، لذلك تظهر الردود أثناء كتابتها.",
       errNoServer: "تعذّر على البوابة الوصول إلى خادمها. تحقّق من اتصالك وحاول مرة أخرى.",
       errGeneric: "عذرًا، حدث خطأ ما. راجع وحدة التحكم لمعرفة التفاصيل.",
@@ -1571,8 +1299,6 @@
       errHttp: "حدث خطأ ما (HTTP {status}). حاول مرة أخرى بعد قليل.",
       errUnreachable: "{who}: تعذّر الوصول. حاول مرة أخرى بعد قليل.",
       errTimeout: "استغرق الرد أكثر من حد Netlify البالغ 60 ثانية، لذلك أُوقف. يُرجى المحاولة مرة أخرى.",
-      errFinetuneAsleep: "النموذج المضبوط نائم. اضغط «إيقاظ» فوق مربع الرسالة، ثم أرسل مرة أخرى.",
-      errFinetuneWaking: "النموذج المضبوط ما زال يستيقظ (يستغرق ذلك بضع دقائق). حاول مرة أخرى بعد قليل.",
       errLocalUnreachable: "النموذج المحلي لا يستجيب الآن. قد يكون الحاسوب الذي يشغّله في وضع السكون، أو قد يكون خادم النموذج متوقفًا. أيقظه وحاول مرة أخرى، أو اختر محركًا آخر.",
       errNotConfigured: "{who}: تم اختياره لكنه لم يُعدّ بعد (ينقص {missing}). أضف هذه الإعدادات في Netlify، أو اختر محركًا آخر.",
       errLocalDisabled: "تم اختيار النموذج المحلي لكنه متوقف (LOCAL_MODEL_ENABLED). شغّله، أو اختر محركًا آخر.",
@@ -1581,15 +1307,6 @@
       errEngineStore: "يتطلب حفظ اختيار المحرك وجود CLOUDFLARE_SYNC_WORKER_URL وCLOUDFLARE_SYNC_TOKEN في Netlify.",
       errEngineSave: "تعذّر حفظ اختيار المحرك. لم يتغيّر شيء.",
       errLocalCheck: "تعذّر فحص النموذج المحلي.",
-      errFtNeedsPassword: "يحتاج مفتاح النموذج المضبوط إلى إصدار Password + KV من البوابة، حتى لا يوقظه أحد غيرك.",
-      errFtNotConfigured: "مفتاح النموذج المضبوط لم يُعدّ بعد (ينقص {missing}).",
-      errFtNoMinutes: "لم تتبقَّ دقائق للنموذج المضبوط اليوم. تصل {n} دقيقة أخرى عند منتصف الليل ({tz}).",
-      errFtWake: "تعذّر على Azure إيقاظ النموذج المضبوط: {detail}",
-      errFtWakeHint: "قرأ Pod اسم المورد «{account}» من AZURE_FINETUNE_ENDPOINT. إذا كان اسم مورد Azure الخاص بنموذجك المضبوط مختلفًا، فاكتب ذلك الاسم في FINETUNE_ACCOUNT.",
-      errFtSleep: "تعذّر على Azure إخماد النموذج المضبوط ({status}). قد تستمر الفوترة؛ حاول مرة أخرى.",
-      errFtStatus: "تعذّر على Azure الإبلاغ عن حالة النموذج المضبوط ({status}).",
-      errFtSignin: "فشل تسجيل الدخول إلى Azure لمفتاح النموذج المضبوط ({status}). تحقّق من إعدادات FINETUNE_TENANT_ID و_CLIENT_ID و_CLIENT_SECRET.",
-      errFtSwitch: "تعذّر على مفتاح النموذج المضبوط قراءة حالته المحفوظة. حاول مرة أخرى بعد قليل.",
       nothingChanged: "لم يتغيّر شيء. {error}",
       noteStopped: "توقف هذا الرد في منتصفه. {error}",
       noteCutOff: "انقطع هذا الرد قبل أن ينتهي. الكلمات أعلاه محفوظة.",
@@ -1599,7 +1316,6 @@
       speedStoppedAfter: "توقف بعد {s}",
       speedCutAfter: "انقطع بعد {s}",
       speedDropped: "أُزيلت رسائل أقدم",
-      speedFinetune: "نموذج Azure المضبوط",
       speedLocal: "النموذج المحلي: {parts}",
       speedRead: "القراءة {s} ({fresh} جديد، {cached} من الذاكرة المؤقتة)",
       speedWrote: "الكتابة {s} ({n} رمز)",
@@ -1652,15 +1368,6 @@
       cancel: "إلغاء",
       resetDone: "تمت العودة إلى موجّه الرفيق · المراجعة {n}.",
       resetEmpty: "موجّه الرفيق فارغ، لذلك لم يكن هناك ما يُنسخ.",
-      pillAsleep: "النموذج المضبوط نائم",
-      pillAsleepNone: "النموذج المضبوط نائم · لا دقائق متبقية اليوم",
-      pillWake: "إيقاظ ({min})",
-      pillWaking: "جارٍ الإيقاظ…",
-      pillWakingText: "جارٍ إيقاظ النموذج المضبوط… يستغرق ذلك بضع دقائق",
-      pillAwake: "النموذج المضبوط مستيقظ · متبقٍّ {min}",
-      pillAwakeWarn: "النموذج المضبوط مستيقظ · متبقٍّ {min} فقط",
-      pillSleep: "إخماد",
-      pillSleeping: "جارٍ الإخماد…",
       stepAddress: "العنوان",
       stepKey: "المفتاح",
       stepServer: "خادم النموذج",
@@ -1683,16 +1390,13 @@
     hi: Object.freeze({
       engineOpenai: "OpenAI",
       engineAzure: "Azure",
-      engineFinetune: "फ़ाइन-ट्यून",
       engineLocal: "लोकल मॉडल",
       whoOpenai: "OpenAI",
       whoAzure: "Azure",
-      whoFinetune: "फ़ाइन-ट्यून",
       whoLocal: "लोकल मॉडल",
       whoEngine: "इंजन",
       styleAll: "एक साथ",
       styleWritten: "लिखते-लिखते",
-      minutes: "{n} मिनट",
       speedLock: "स्पीड टेस्ट मोड चालू है, इसलिए जवाब लिखते-लिखते दिखते हैं।",
       errNoServer: "पोर्टल अपने सर्वर तक नहीं पहुँच सका। अपना कनेक्शन जाँचें और फिर से कोशिश करें।",
       errGeneric: "माफ़ करें, कुछ गड़बड़ हो गई। जानकारी के लिए कंसोल देखें।",
@@ -1704,8 +1408,6 @@
       errHttp: "कुछ गड़बड़ हो गई (HTTP {status})। थोड़ी देर में फिर से कोशिश करें।",
       errUnreachable: "{who} तक नहीं पहुँचा जा सका। थोड़ी देर में फिर से कोशिश करें।",
       errTimeout: "जवाब में Netlify की 60 सेकंड की सीमा से ज़्यादा समय लगा, इसलिए उसे रोक दिया गया। कृपया फिर से कोशिश करें।",
-      errFinetuneAsleep: "फ़ाइन-ट्यून सो रहा है। मैसेज बॉक्स के ऊपर जगाएँ पर टैप करें, फिर से भेजें।",
-      errFinetuneWaking: "फ़ाइन-ट्यून अभी जाग रहा है (इसमें कुछ मिनट लगते हैं)। थोड़ी देर में फिर से कोशिश करें।",
       errLocalUnreachable: "लोकल मॉडल अभी जवाब नहीं दे रहा। जिस कंप्यूटर पर यह चलता है वह स्लीप में हो सकता है, या उसका मॉडल सर्वर बंद हो सकता है। उसे जगाकर फिर से कोशिश करें, या कोई दूसरा इंजन चुनें।",
       errNotConfigured: "{who}: चुना गया है, लेकिन अभी सेट अप नहीं है ({missing} नहीं है)। Netlify में ये सेटिंग्स जोड़ें, या कोई दूसरा इंजन चुनें।",
       errLocalDisabled: "लोकल मॉडल चुना गया है, लेकिन वह बंद है (LOCAL_MODEL_ENABLED)। उसे चालू करें, या कोई दूसरा इंजन चुनें।",
@@ -1714,15 +1416,6 @@
       errEngineStore: "इंजन की पसंद सेव करने के लिए Netlify में CLOUDFLARE_SYNC_WORKER_URL और CLOUDFLARE_SYNC_TOKEN चाहिए।",
       errEngineSave: "इंजन की पसंद सेव नहीं हो सकी। कुछ नहीं बदला।",
       errLocalCheck: "लोकल मॉडल की जाँच नहीं हो सकी।",
-      errFtNeedsPassword: "फ़ाइन-ट्यून स्विच के लिए पोर्टल का Password + KV वर्ज़न चाहिए, ताकि सिर्फ़ आप उसे जगा सकें।",
-      errFtNotConfigured: "फ़ाइन-ट्यून स्विच अभी सेट अप नहीं है ({missing} नहीं है)।",
-      errFtNoMinutes: "आज फ़ाइन-ट्यून के मिनट बाकी नहीं हैं। आधी रात ({tz}) को {n} मिनट और मिलेंगे।",
-      errFtWake: "Azure फ़ाइन-ट्यून को नहीं जगा सका: {detail}",
-      errFtWakeHint: "Pod ने AZURE_FINETUNE_ENDPOINT से रिसोर्स का नाम \"{account}\" पढ़ा। अगर आपके फ़ाइन-ट्यून के Azure रिसोर्स का नाम अलग है, तो FINETUNE_ACCOUNT में वह नाम डालें।",
-      errFtSleep: "Azure फ़ाइन-ट्यून को सुला नहीं सका ({status})। हो सकता है अभी भी बिल बन रहा हो; फिर से कोशिश करें।",
-      errFtStatus: "Azure फ़ाइन-ट्यून की स्थिति नहीं बता सका ({status})।",
-      errFtSignin: "फ़ाइन-ट्यून स्विच के लिए Azure साइन-इन नाकाम रहा ({status})। FINETUNE_TENANT_ID, _CLIENT_ID और _CLIENT_SECRET सेटिंग्स जाँचें।",
-      errFtSwitch: "फ़ाइन-ट्यून स्विच अपनी सेव की हुई स्थिति नहीं पढ़ सका। थोड़ी देर में फिर से कोशिश करें।",
       nothingChanged: "कुछ नहीं बदला। {error}",
       noteStopped: "यह जवाब बीच में रुक गया। {error}",
       noteCutOff: "यह जवाब पूरा होने से पहले कट गया। ऊपर के शब्द रखे गए हैं।",
@@ -1732,7 +1425,6 @@
       speedStoppedAfter: "{s} बाद रुका",
       speedCutAfter: "{s} बाद कटा",
       speedDropped: "पुराने मैसेज हटाए गए",
-      speedFinetune: "Azure फ़ाइन-ट्यून",
       speedLocal: "लोकल मॉडल: {parts}",
       speedRead: "पढ़ा {s} ({fresh} नए, {cached} कैश से)",
       speedWrote: "लिखा {s} ({n} टोकन)",
@@ -1785,15 +1477,6 @@
       cancel: "रद्द करें",
       resetDone: "आपके कम्पैनियन प्रॉम्प्ट पर वापस · संशोधन {n}।",
       resetEmpty: "आपका कम्पैनियन प्रॉम्प्ट खाली है, इसलिए कॉपी करने को कुछ नहीं था।",
-      pillAsleep: "फ़ाइन-ट्यून सो रहा है",
-      pillAsleepNone: "फ़ाइन-ट्यून सो रहा है · आज कोई मिनट बाकी नहीं",
-      pillWake: "जगाएँ ({min})",
-      pillWaking: "जगा रहे हैं…",
-      pillWakingText: "फ़ाइन-ट्यून को जगा रहे हैं… इसमें कुछ मिनट लगते हैं",
-      pillAwake: "फ़ाइन-ट्यून जागा है · {min} बाकी",
-      pillAwakeWarn: "फ़ाइन-ट्यून जागा है · सिर्फ़ {min} बाकी",
-      pillSleep: "सुलाएँ",
-      pillSleeping: "सुला रहे हैं…",
       stepAddress: "पता",
       stepKey: "कुंजी",
       stepServer: "मॉडल सर्वर",
@@ -1829,7 +1512,7 @@
     return text.replace(/\{(\w+)\}/g, (match, name) => (values[name] === undefined || values[name] === null ? match : String(values[name])));
   }
 
-  // "The fine-tune", "The local model"…, as the subject of a sentence.
+  // "Azure", "The local model"…, as the subject of a sentence.
   function who(engine) {
     const found = ENGINES.find((item) => item.id === engine);
     return t(found ? found.who : 'whoEngine');
@@ -1861,10 +1544,6 @@
     return headers;
   }
 
-  function minutesText(n) {
-    return t('minutes', { n: Math.max(0, Math.floor(Number(n) || 0)) });
-  }
-
   // ── Failures ─────────────────────────────────────────────────────────────
 
   class PodError extends Error {
@@ -1883,8 +1562,6 @@
     const params = info.params && typeof info.params === 'object' ? info.params : {};
     const list = (value) => (Array.isArray(value) ? value.join(', ') : '');
     const simple = {
-      finetune_asleep: 'errFinetuneAsleep',
-      finetune_waking: 'errFinetuneWaking',
       local_unreachable: 'errLocalUnreachable',
       reply_timeout: 'errTimeout',
       local_disabled: 'errLocalDisabled',
@@ -1892,26 +1569,13 @@
       engine_choice_needs_password: 'errEngineNeedsPassword',
       engine_store_not_configured: 'errEngineStore',
       engine_save_failed: 'errEngineSave',
-      local_check_failed: 'errLocalCheck',
-      finetune_needs_password: 'errFtNeedsPassword',
-      finetune_switch_error: 'errFtSwitch'
+      local_check_failed: 'errLocalCheck'
     };
     if (simple[code]) return t(simple[code]);
-    if (/^(openai|azure|finetune|local)_unreachable$/.test(code)) return t('errUnreachable', { who: who(code.split('_')[0]) });
-    if (/^(openai|azure|finetune|local)_not_configured$/.test(code) && list(params.missing)) {
+    if (/^(openai|azure|local)_unreachable$/.test(code)) return t('errUnreachable', { who: who(code.split('_')[0]) });
+    if (/^(openai|azure|local)_not_configured$/.test(code) && list(params.missing)) {
       return t('errNotConfigured', { who: who(code.split('_')[0]), missing: list(params.missing) });
     }
-    if (code === 'finetune_switch_not_configured' && list(params.missing)) return t('errFtNotConfigured', { missing: list(params.missing) });
-    if (code === 'finetune_no_minutes' && params.dailyMinutes !== undefined) {
-      return t('errFtNoMinutes', { n: params.dailyMinutes, tz: params.timeZone || 'UTC' });
-    }
-    if (code === 'finetune_wake_failed' && params.detail) {
-      // Azure's own words stay as Azure wrote them.
-      const text = t('errFtWake', { detail: String(params.detail).replace(/\.?$/, '.') });
-      return params.account ? `${text} ${t('errFtWakeHint', { account: params.account })}` : text;
-    }
-    const withStatus = { finetune_sleep_failed: 'errFtSleep', finetune_azure_error: 'errFtStatus', finetune_azure_signin_failed: 'errFtSignin' };
-    if (withStatus[code] && params.status !== undefined) return t(withStatus[code], { status: params.status });
     return '';
   }
 
@@ -1934,7 +1598,7 @@
       return t('errBusy', { who: label });
     }
     // The provider's own words stay as the provider wrote them.
-    if (/^(openai|azure|finetune|local)_error$/.test(code) && info.error) return t('errProvider', { who: label, detail: String(info.error) });
+    if (/^(openai|azure|local)_error$/.test(code) && info.error) return t('errProvider', { who: label, detail: String(info.error) });
     if (info.error) return String(info.error);
     return status ? t('errHttp', { status }) : t('errGeneric');
   }
@@ -2001,10 +1665,6 @@
     engineSaving: '',
     replyStyle: storageGet(STYLE_KEY) === 'as-written' ? 'as-written' : 'all-at-once',
     styleLock: null, // { style, reason } while something (speed-test mode) needs one style
-    finetune: null, // what escape-pod-finetune last said
-    finetuneBusy: false,
-    finetuneProblem: '',
-    pollTimer: null,
     signInTimer: null,
     openingSide: '', // 'lab' or 'main' while switching sides
     pendingExtras: null, // speed numbers and Lab setup for the reply being saved
@@ -2099,7 +1759,6 @@
     const next = Object.assign(labSettings(), changes || {});
     storageSet(LAB_KEY, JSON.stringify(next));
     render();
-    if (changes && 'engine' in changes) refreshFinetune();
     return next;
   }
 
@@ -2469,10 +2128,10 @@
     // Another device may have switched it, so an old reading is checked
     // again first. If it can't be read, the stream route decides.
     if (style === 'all-at-once' && Date.now() - state.engineCheckedAt > ENGINE_FRESH_MS) {
-      await refreshEngine({ quiet: true });
+      await refreshEngine();
     }
     // The Lab's own engine depends on knowing whether this portal can switch.
-    if (lab && !state.engineStatus) await refreshEngine({ quiet: true });
+    if (lab && !state.engineStatus) await refreshEngine();
     if (lab && !state.engineStatus) {
       throw new PodError({ errorCode: 'lab_engine_unknown', error: STRINGS.en.errLabEngineUnknown });
     }
@@ -2540,6 +2199,7 @@
     let firstWordAt = 0;
     let model = '';
     let timings = null;
+    let settingsDropped = [];
 
     const handle = (event) => {
       if (event.event === 'message' && event.data && typeof event.data.text === 'string') {
@@ -2554,6 +2214,8 @@
         }
       } else if (event.event === 'meta') {
         if (event.data && event.data.model) model = String(event.data.model);
+        // Settings Azure refused for this reply (it answered without them).
+        if (event.data && Array.isArray(event.data.settingsDropped)) settingsDropped = event.data.settingsDropped.map(String);
       } else if (event.event === 'done') {
         finished = true;
         if (event.data && event.data.model) model = String(event.data.model);
@@ -2587,7 +2249,7 @@
     bubble.show(text);
 
     const speedTest = timing
-      ? buildSpeedTest({ sentAt, firstWordAt, doneAt, engine: answeredBy, model, timings, failed: problem ? 'stopped' : cutOff ? 'cut off' : '', dropped: Boolean(state.lastWindow && state.lastWindow.local && state.lastWindow.dropped) })
+      ? buildSpeedTest({ sentAt, firstWordAt, doneAt, engine: answeredBy, model, timings, failed: problem ? 'stopped' : cutOff ? 'cut off' : '', dropped: Boolean(state.lastWindow && state.lastWindow.local && state.lastWindow.dropped), settingsDropped })
       : null;
     // A Lab chat answered by the local model is named after the model on its
     // first reply ("Gemma 4 26B-A4B #2"), as in the portal the Pod came from.
@@ -2638,10 +2300,11 @@
   }
 
   // One reply's numbers, measured from tapping Send.
-  function buildSpeedTest({ sentAt, firstWordAt, doneAt, engine, model, timings, failed, dropped }) {
+  function buildSpeedTest({ sentAt, firstWordAt, doneAt, engine, model, timings, failed, dropped, settingsDropped }) {
     const local = localNumbers(timings);
     return {
       ...(dropped ? { dropped: true } : {}),
+      ...(settingsDropped && settingsDropped.length ? { settingsDropped: settingsDropped.slice() } : {}),
       firstWordMs: firstWordAt ? Math.round(firstWordAt - sentAt) : null,
       totalMs: Math.round(doneAt - sentAt),
       ...(engine ? { engine } : {}),
@@ -2696,7 +2359,7 @@
   function engineName(speedTest) {
     if (!speedTest) return '';
     if (speedTest.engine === 'local') return speedTest.model ? prettyModelName(speedTest.model) : 'local model';
-    return { openai: 'OpenAI', azure: 'Azure', finetune: 'Azure fine-tune' }[speedTest.engine] || '';
+    return { openai: 'OpenAI', azure: 'Azure' }[speedTest.engine] || '';
   }
 
   // "Local model: read 3.7 s (847 new, 3,415 cached) · wrote 6.2 s (167 tokens, 26.9/s)"
@@ -2724,7 +2387,7 @@
     else if (speedTest.failed === 'cut off') parts.push(t('speedCutAfter', { s: total }));
     else if (speedTest.failed) parts.push(`${speedTest.failed} ${total}`);
     else parts.push(t('speedDone', { s: total }));
-    const name = speedTest.engine === 'finetune' ? t('speedFinetune') : engineName(speedTest);
+    const name = engineName(speedTest);
     if (name) parts.push(speedTest.engine === 'local' && name === 'Local model' ? t('engineLocal') : name);
     if (speedTest.dropped) parts.push(`↻ ${t('speedDropped')}`);
     const local = formatLocalNumbers(speedTest.local);
@@ -2801,7 +2464,7 @@
     const lines = [
       `# Speed test: ${(thread && thread.title) || 'New conversation'}`,
       '',
-      `${thread && thread.lab ? 'Lab chat' : 'Chat'} · exported ${exportedAt.toLocaleString('en-US')} · GPT-4o Escape Pod ${VERSION}`,
+      `${thread && thread.lab ? 'Lab chat' : 'Chat'} · exported ${exportedAt.toLocaleString('en-US')} · GPT-5.5 & GPT-5.6 Sol Escape Pod ${VERSION}`,
       ''
     ];
     if (!timed.length) {
@@ -2825,6 +2488,12 @@
       const avg = (key) => (done.length ? done.reduce((sum, row) => sum + (Number(row.speed[key]) || 0), 0) / done.length : 0);
       const unfinished = timed.length - done.length;
       lines.push('', `Average: first word ${cell(avg('firstWordMs'))} s, done ${cell(avg('totalMs'))} s (${done.length} ${done.length === 1 ? 'reply' : 'replies'}${unfinished ? `; ${unfinished} without a full reply, not counted` : ''}).`);
+      // Azure refused a setting, so that reply used the model's own default.
+      const refused = timed.map((row, index) => ({ index, fields: row.speed.settingsDropped })).filter((item) => Array.isArray(item.fields) && item.fields.length);
+      if (refused.length) {
+        lines.push('', "## Settings Azure didn't accept", '', "Those replies used the model's own default instead.", '');
+        for (const item of refused) lines.push(`- Reply ${item.index + 1}: ${item.fields.join(', ')}`);
+      }
     }
     const setups = rows.filter((row) => row.setup);
     if (setups.length) {
@@ -2897,7 +2566,6 @@
     }
     if (typeof root.renderThreadList === 'function') root.renderThreadList();
     render();
-    refreshFinetune();
     return false;
   }
 
@@ -2935,8 +2603,7 @@
     return Boolean(gate && gate.style && gate.style.display && gate.style.display !== 'none');
   }
 
-  async function refreshEngine(options) {
-    const quiet = Boolean(options && options.quiet);
+  async function refreshEngine() {
     clearTimeout(state.signInTimer);
     try {
       state.engineStatus = await requestJson(ROUTES.engine);
@@ -2954,7 +2621,6 @@
       state.engineProblem = errorText(error);
     }
     render();
-    if (!quiet) refreshFinetune();
   }
 
   async function chooseEngine(engine) {
@@ -2974,47 +2640,6 @@
     }
     state.engineSaving = '';
     render();
-    refreshFinetune();
-  }
-
-  function schedule(ms) {
-    clearTimeout(state.pollTimer);
-    state.pollTimer = setTimeout(refreshFinetune, ms);
-  }
-
-  async function refreshFinetune() {
-    clearTimeout(state.pollTimer);
-    if (chatEngine() !== 'finetune') {
-      state.finetune = null;
-      render();
-      return;
-    }
-    try {
-      // "visible" tells the server the portal is on screen, so the optional
-      // ready notification isn't sent while you're watching.
-      const visible = root.document && root.document.visibilityState === 'visible' ? '?visible=1' : '';
-      state.finetune = await requestJson(`${ROUTES.finetune}${visible}`);
-      render();
-      schedule(state.finetune.state === 'waking' ? 15 * SECOND : MINUTE);
-    } catch (error) {
-      console.warn('[escape-pod] fine-tune status unavailable:', error.message);
-      schedule(MINUTE);
-    }
-  }
-
-  async function finetuneAction(action) {
-    if (state.finetuneBusy) return;
-    state.finetuneBusy = true;
-    state.finetuneProblem = '';
-    render();
-    try {
-      state.finetune = await requestJson(ROUTES.finetune, { method: 'POST', body: JSON.stringify({ action }) });
-    } catch (error) {
-      state.finetuneProblem = errorText(error);
-    }
-    state.finetuneBusy = false;
-    render();
-    schedule(15 * SECOND);
   }
 
   // ── What the controls say ────────────────────────────────────────────────
@@ -3122,31 +2747,6 @@
     };
   }
 
-  // The fine-tune pill, as data (rendered by renderPill).
-  function pillView(status, extra) {
-    const busy = Boolean(extra && extra.busy);
-    const problem = (extra && extra.problem) || '';
-    if (!status || status.configured !== true) return { hidden: true };
-    if (status.state === 'asleep') {
-      return status.canWake
-        ? { hidden: false, icon: true, text: t('pillAsleep'), button: { action: 'wake', label: busy ? t('pillWaking') : t('pillWake', { min: minutesText(status.minutesAvailable) }) }, busy, problem }
-        : { hidden: false, icon: true, text: t('pillAsleepNone'), button: null, busy, problem };
-    }
-    if (status.state === 'waking') {
-      return { hidden: false, text: t('pillWakingText'), button: null, busy, problem };
-    }
-    return {
-      hidden: false,
-      warn: Boolean(status.warn),
-      text: status.warn
-        ? t('pillAwakeWarn', { min: minutesText(status.minutesLeft) })
-        : t('pillAwake', { min: minutesText(status.minutesLeft) }),
-      button: { action: 'sleep', label: busy ? t('pillSleeping') : t('pillSleep') },
-      busy,
-      problem
-    };
-  }
-
   // ── Drawing ──────────────────────────────────────────────────────────────
 
   const CSS = `
@@ -3156,6 +2756,8 @@
 .escape-pod-pane > .escape-pod-heading:not(:first-child), .escape-pod-pane > div > .escape-pod-heading:first-child { margin-top: 16px; }
 .escape-pod-options { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
 .escape-pod-options.four { grid-template-columns: repeat(4, 1fr); }
+/* OpenAI and Azure side by side; Local model full-width underneath. */
+.escape-pod-engines .escape-pod-option[data-escape-pod-option="local"] { grid-column: 1 / -1; }
 .escape-pod-options.three { grid-template-columns: repeat(3, 1fr); }
 .escape-pod-label { font-size: 12px; color: var(--text-main); margin: 8px 0 6px; line-height: 1.4; }
 .escape-pod-window[hidden] { display: none; }
@@ -3165,7 +2767,7 @@
 /* Longer names (other languages) wrap rather than being cut off. */
 .escape-pod-option { overflow-wrap: anywhere; line-height: 1.3; }
 /* Each line sets its own direction, so Arabic reads right to left. */
-.escape-pod-setting p, .escape-pod-setting li, .escape-pod-option, .escape-pod-action, .escape-pod-note, .escape-pod-speed, .escape-pod-pill-text, .escape-pod-pill-error { unicode-bidi: plaintext; }
+.escape-pod-setting p, .escape-pod-setting li, .escape-pod-option, .escape-pod-action, .escape-pod-note, .escape-pod-speed { unicode-bidi: plaintext; }
 .escape-pod-option:disabled, .escape-pod-action:disabled { opacity: 0.5; cursor: default; }
 .escape-pod-option[aria-pressed="true"]:disabled { opacity: 1; }
 .escape-pod-status { font-size: 12px; color: var(--text-dim); line-height: 1.45; margin: 8px 0 0; }
@@ -3182,13 +2784,6 @@
 .sidebar-action-btn.escape-pod-lab-btn { background: var(--secondary); }
 .escape-pod-lab-badge { margin-left: 8px; padding: 2px 8px; border-radius: 999px; background: var(--secondary); color: #fff; font-size: 12px; font-weight: 600; vertical-align: middle; }
 .escape-pod-lab-badge[hidden] { display: none; }
-.escape-pod-pill { display: flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: 8px; width: fit-content; max-width: calc(100% - 48px); margin: 8px auto; padding: 6px 8px 6px 14px; border: 1px solid var(--border); border-radius: 999px; background: var(--bg-chat); color: var(--text-main); font-size: 13px; }
-.escape-pod-pill[hidden] { display: none; }
-.escape-pod-pill.warn { border-color: var(--secondary); box-shadow: 0 0 0 1px var(--secondary); }
-.escape-pod-pill-icon { width: 16px; height: 16px; margin-right: -2px; fill: currentColor; color: var(--text-dim); }
-.escape-pod-pill-btn { border: 1px solid var(--border); border-radius: 999px; background: var(--bg-main); color: var(--text-main); font: inherit; font-size: 12px; font-weight: 600; padding: 3px 10px; cursor: pointer; touch-action: manipulation; }
-.escape-pod-pill-btn:disabled { opacity: 0.6; cursor: default; }
-.escape-pod-pill-error { flex-basis: 100%; text-align: center; font-size: 12px; color: #dc2626; }
 .escape-pod-note { align-self: flex-start; max-width: 80%; margin: -4px 0 12px; font-size: 12px; color: var(--text-dim); font-style: italic; }
 .escape-pod-speed { align-self: flex-start; max-width: 80%; margin: -4px 0 12px; font-size: 11px; color: var(--text-dim); white-space: pre-line; font-variant-numeric: tabular-nums; }
 `;
@@ -3196,7 +2791,6 @@
   const CHECK_MARKS = { ok: '✓', fail: '✕', wait: '…', unknown: '–' };
 
   let settingEl = null;
-  let pillEl = null;
   let labButton = null;
   let labBadge = null;
 
@@ -3223,6 +2817,7 @@
       if (!node) {
         node = el(doc, 'button', 'escape-pod-option');
         node.type = 'button';
+        node.dataset.escapePodOption = String(button.id);
         node.addEventListener('click', () => onPick(button.id));
         made.set(button.id, node);
         container.appendChild(node);
@@ -3371,37 +2966,6 @@
     renderHerLabels((labButton || labBadge || settingEl || {}).ownerDocument || root.document);
   }
 
-  function sleepIcon(doc) {
-    const svg = doc.createElementNS('http://www.w3.org/2000/svg', 'svg');
-    svg.setAttribute('viewBox', '0 0 24 24');
-    svg.setAttribute('class', 'escape-pod-pill-icon');
-    svg.setAttribute('aria-hidden', 'true');
-    const path = doc.createElementNS('http://www.w3.org/2000/svg', 'path');
-    path.setAttribute('d', 'M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z');
-    svg.appendChild(path);
-    return svg;
-  }
-
-  function renderPill() {
-    if (!pillEl) return;
-    const doc = pillEl.ownerDocument;
-    const view = pillView(state.finetune, { busy: state.finetuneBusy, problem: state.finetuneProblem });
-    pillEl.hidden = view.hidden;
-    if (view.hidden) return;
-    pillEl.className = `escape-pod-pill${view.warn ? ' warn' : ''}`;
-    pillEl.textContent = '';
-    if (view.icon) pillEl.appendChild(sleepIcon(doc));
-    pillEl.appendChild(el(doc, 'span', 'escape-pod-pill-text', view.text));
-    if (view.button) {
-      const button = el(doc, 'button', 'escape-pod-pill-btn', view.button.label);
-      button.type = 'button';
-      button.disabled = view.busy;
-      button.addEventListener('click', () => finetuneAction(view.button.action));
-      pillEl.appendChild(button);
-    }
-    if (view.problem) pillEl.appendChild(el(doc, 'span', 'escape-pod-pill-error', view.problem));
-  }
-
   // After the portal's language changes.
   function applyLanguage() {
     renderWords();
@@ -3411,7 +2975,6 @@
   function render() {
     renderSetting();
     renderLabButton();
-    renderPill();
     // A changed engine, window or prompt may need a fresh warm-up.
     scheduleWarmup();
   }
@@ -3641,14 +3204,6 @@
       labBadge.hidden = true;
       title.insertAdjacentElement('afterend', labBadge);
     }
-    const input = doc.getElementById('input-container');
-    if (input && !pillEl) {
-      pillEl = el(doc, 'div', 'escape-pod-pill');
-      pillEl.id = 'escape-pod-pill';
-      pillEl.setAttribute('aria-live', 'polite');
-      pillEl.hidden = true;
-      input.parentNode.insertBefore(pillEl, input);
-    }
     const box = doc.getElementById('input');
     if (box && !box.dataset.escapePodWake) {
       box.dataset.escapePodWake = '1';
@@ -3695,7 +3250,6 @@
       PodError,
       createEventReader,
       chooseRoute,
-      pillView,
       engineView,
       styleView,
       speedView,

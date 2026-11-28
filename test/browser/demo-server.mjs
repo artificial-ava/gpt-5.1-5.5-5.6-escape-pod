@@ -3,19 +3,20 @@
 // looking at it in a real browser. Everything inside the portal is real:
 // Ellivien's page, her sign-in, OpenAI proxy and sync proxy, her Cloudflare
 // Worker with the Pod's route merged in, and the Pod's own functions. Only
-// the outside world is fake: OpenAI, Azure (chat and the fine-tune's
-// management API), Cloudflare's store and the local model. Nothing leaves
+// the outside world is fake: OpenAI, Azure, Cloudflare's store and the local
+// model. Nothing leaves
 // this computer and nothing is billed.
 //
 //   node test/browser/demo-server.mjs <path to an Ellivien portal> [port] [--password-kv | --basic]
-//   (DEMO_UNSET=AZURE_FINETUNE_API_KEY,LOCAL_MODEL_URL leaves settings out;
+//   (DEMO_UNSET=AZURE_OPENAI_API_KEY,LOCAL_MODEL_URL leaves settings out;
 //   DEMO_MEMFRAGS=1 connects MemFrags with a made-up fragment, "Robin")
 //
 // Password for the Password + KV version: demo
 // Test words in a message: "busy" (the engine says it's busy), "cut" (the
-// reply breaks off partway).
-// GET /demo/local-requests lists what the fake local model was sent.
-// GET /demo/finetune-low leaves the awake fine-tune with 4 minutes.
+// reply breaks off partway), "refuse" (Azure refuses reasoning_effort, as it
+// might for a value a model doesn't take).
+// GET /demo/local-requests and /demo/azure-requests list what the fake local
+// model and the fake Azure were sent.
 // GET /demo/local-offline and /demo/local-online turn the fake local model
 // off and on.
 
@@ -36,7 +37,6 @@ if (!source) {
 }
 const PORT = Number(portArg) || 8899;
 const PASSWORD_KV = mode !== '--basic';
-const READY_MS = Number(process.env.DEMO_READY_MS) || 20000;
 const WORD_MS = Number(process.env.DEMO_WORD_MS) || 70;
 
 // ── The portal copy, with the Pod installed as the guide says ──────────────
@@ -88,10 +88,7 @@ Object.assign(process.env, {
   OPENAI_API_KEY: 'demo-openai-key',
   AZURE_OPENAI_ENDPOINT: 'https://azure-main.demo',
   AZURE_OPENAI_API_KEY: 'demo-azure-key',
-  AZURE_OPENAI_DEPLOYMENT: 'gpt-4o',
-  AZURE_FINETUNE_ENDPOINT: 'https://azure-finetune.demo',
-  AZURE_FINETUNE_API_KEY: 'demo-finetune-key',
-  AZURE_FINETUNE_DEPLOYMENT: 'companion-ft',
+  AZURE_OPENAI_DEPLOYMENT: 'companion-gpt-5-6-sol',
   LOCAL_MODEL_URL: 'https://local-model.demo',
   LOCAL_MODEL_NAME: 'demo-model',
   LOCAL_MODEL_ENABLED: 'true',
@@ -103,14 +100,7 @@ if (PASSWORD_KV) {
     AUTH_PASSWORD_HASH: createHash('sha256').update('demo').digest('hex'),
     AUTH_SESSION_SECRET: 'demo-session-secret',
     CLOUDFLARE_SYNC_WORKER_URL: 'https://sync-worker.demo',
-    CLOUDFLARE_SYNC_TOKEN: 'demo-sync-token',
-    FINETUNE_TENANT_ID: 'demo-tenant',
-    FINETUNE_CLIENT_ID: 'demo-client',
-    FINETUNE_CLIENT_SECRET: 'demo-secret',
-    FINETUNE_SUBSCRIPTION_ID: 'demo-subscription',
-    FINETUNE_RESOURCE_GROUP: 'demo-group',
-    FINETUNE_ACCOUNT: 'demo-account',
-    FINETUNE_MODEL: 'gpt-4o-2024-08-06.ft-demo'
+    CLOUDFLARE_SYNC_TOKEN: 'demo-sync-token'
   });
 }
 
@@ -125,7 +115,6 @@ for (const name of String(process.env.DEMO_UNSET || '').split(',').map((n) => n.
 const realFetch = globalThis.fetch;
 const kv = new Map();
 let localOnline = true;
-let deployment = null; // { createdAt } while the fine-tune deployment exists
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const json = (status, body) => new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } });
@@ -153,7 +142,7 @@ function slowStream(pieces, { finish = true } = {}) {
 const words = (text) => text.match(/\S+\s*/g) || [];
 
 function chatAnswer(text, cut) {
-  const parts = words(text).map((w) => `data: ${JSON.stringify({ model: 'gpt-4o', choices: [{ delta: { content: w } }] })}\n\n`);
+  const parts = words(text).map((w) => `data: ${JSON.stringify({ model: 'gpt-5.6-sol', choices: [{ delta: { content: w } }] })}\n\n`);
   if (cut) return new Response(slowStream(parts.slice(0, Math.ceil(parts.length / 2))), { headers: { 'Content-Type': 'text/event-stream' } });
   parts.push(`data: ${JSON.stringify({ choices: [{ delta: {}, finish_reason: 'stop' }] })}\n\n`, 'data: [DONE]\n\n');
   return new Response(slowStream(parts), { headers: { 'Content-Type': 'text/event-stream' } });
@@ -162,8 +151,7 @@ function chatAnswer(text, cut) {
 const REPLIES = {
   openaiProxy: "Hi! This reply came from OpenAI through Ellivien's own proxy, shown all at once, exactly as her portal always has.",
   openaiStream: 'Hi! This reply came from OpenAI through the Escape Pod, and you watched it arrive word by word.',
-  azure: 'Hello from Azure. Same gpt-4o, a different door, and it stays open until April 2027.',
-  finetune: "Hello from the fine-tune. It's awake, the minutes are counting, and it will fall asleep on its own after ten quiet minutes.",
+  azure: 'Hello from Azure. Same GPT-5.6 Sol, a different door, with its own retirement date.',
   local: 'Hello from the local model. This reply was written on your own computer, and the line below it shows how fast it read the chat and wrote back.'
 };
 
@@ -182,7 +170,7 @@ async function fakeOutside(url, init = {}) {
   try {
     body = init.body ? JSON.parse(init.body) : {};
   } catch {
-    // The Azure sign-in sends a form, not JSON.
+    body = {};
   }
   if (u.hostname === 'api.openai.com') {
     const said = lastUserFromInput(body.input);
@@ -191,39 +179,24 @@ async function fakeOutside(url, init = {}) {
       return json(200, { output: [{ type: 'message', role: 'assistant', content: [{ type: 'output_text', text: REPLIES.openaiProxy }] }] });
     }
     const events = words(REPLIES.openaiStream).map((w) => `event: response.output_text.delta\ndata: ${JSON.stringify({ type: 'response.output_text.delta', delta: w })}\n\n`);
-    events.push(`event: response.completed\ndata: ${JSON.stringify({ type: 'response.completed', response: { model: 'gpt-4o', status: 'completed' } })}\n\n`);
+    events.push(`event: response.completed\ndata: ${JSON.stringify({ type: 'response.completed', response: { model: 'gpt-5.6-sol', status: 'completed' } })}\n\n`);
     return new Response(slowStream(events), { headers: { 'Content-Type': 'text/event-stream' } });
   }
   if (u.hostname === 'azure-main.demo') {
     const said = lastUser(body.messages);
+    const { messages: _messages, ...settings } = body;
+    azureRequests.push({ at: Date.now(), path: u.pathname, ...settings });
+    if (/refuse/i.test(said) && body.reasoning_effort) {
+      return json(400, { error: { code: 'unsupported_value', param: 'reasoning_effort', message: `Unsupported value: '${body.reasoning_effort}' is not supported with this model.` } });
+    }
     if (/busy/i.test(said)) return json(429, { error: { code: '429', message: 'Requests to the deployment have exceeded the rate limit.' } });
     return chatAnswer(REPLIES.azure, /\bcut\b/i.test(said));
-  }
-  if (u.hostname === 'azure-finetune.demo') {
-    if (!deployment || Date.now() - deployment.createdAt < READY_MS) {
-      return json(404, { error: { code: 'DeploymentNotFound', message: 'The API deployment for this resource does not exist.' } });
-    }
-    return chatAnswer(REPLIES.finetune, /\bcut\b/i.test(lastUser(body.messages)));
   }
   if (u.hostname === 'local-model.demo') {
     if (!localOnline) throw new TypeError('fetch failed');
     if (u.pathname === '/v1/models') return json(200, { data: [{ id: 'gemma-4-26b-a4b-it' }] });
     localRequests.push({ at: Date.now(), max_tokens: body.max_tokens, messages: body.messages });
     return localAnswer(REPLIES.local);
-  }
-  if (u.hostname === 'login.microsoftonline.com') return json(200, { access_token: 'demo-azure-token' });
-  if (u.hostname === 'management.azure.com') {
-    const method = init.method || 'GET';
-    if (method === 'PUT') {
-      deployment = { createdAt: Date.now() };
-      return json(201, { properties: { provisioningState: 'Creating' } });
-    }
-    if (method === 'DELETE') {
-      deployment = null;
-      return json(200, {});
-    }
-    if (!deployment) return json(404, {});
-    return json(200, { properties: { provisioningState: Date.now() - deployment.createdAt >= READY_MS ? 'Succeeded' : 'Creating' } });
   }
   if (u.hostname === 'sync-worker.demo' && workerModule) {
     const env = {
@@ -239,8 +212,10 @@ async function fakeOutside(url, init = {}) {
   return realFetch(url, init);
 }
 
-// What the fake local model was sent (GET /demo/local-requests).
+// What the fake local model and the fake Azure were sent
+// (GET /demo/local-requests, /demo/azure-requests).
 const localRequests = [];
+const azureRequests = [];
 
 globalThis.fetch = async (url, init) => fakeOutside(typeof url === 'string' ? url : url.url, init);
 
@@ -280,15 +255,8 @@ createServer(async (req, res) => {
     if (url.pathname === '/demo/local-requests') {
       return void res.writeHead(200, { 'Content-Type': 'application/json' }).end(JSON.stringify(localRequests));
     }
-    if (url.pathname === '/demo/finetune-low') {
-      const raw = kv.get('escape-pod-finetune');
-      const state = raw ? JSON.parse(raw) : null;
-      if (state?.awake) {
-        state.balance = 4 + (Date.now() - state.awake.startedAt) / 60000;
-        kv.set('escape-pod-finetune', JSON.stringify(state));
-      }
-      res.writeHead(200, { 'Content-Type': 'application/json' }).end(JSON.stringify({ ok: Boolean(state?.awake) }));
-      return;
+    if (url.pathname === '/demo/azure-requests') {
+      return void res.writeHead(200, { 'Content-Type': 'application/json' }).end(JSON.stringify(azureRequests));
     }
     const fnMatch = url.pathname.match(/^\/\.netlify\/functions\/([^/]+)(\/.*)?$/);
     if (fnMatch) {

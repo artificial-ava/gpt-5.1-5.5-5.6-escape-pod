@@ -1,7 +1,7 @@
 'use strict';
 
 /**
- * GPT-4o Escape Pod — "Check the local model" (the Lab's settings).
+ * GPT-5.5 & GPT-5.6 Sol Escape Pod — "Check the local model" (the Lab's settings).
  *
  * Follows the same path a real message takes to the local model and says
  * which link is broken. It only asks the model server which models it has

@@ -7,13 +7,13 @@ needs installing.
 ## Why
 
 MemFrags adds your memory fragments inside your portal's `openai-proxy`.
-Replies that go through the Escape Pod (Azure, the fine-tune, the local model,
-and OpenAI shown "As it's written") don't pass through that proxy, so without
+Replies that go through the Escape Pod (Azure, the local model, and OpenAI
+shown "As it's written") don't pass through that proxy, so without
 this step they get no fragments.
 
 ## What it does
 
-- **OpenAI, Azure and the fine-tune:** exactly what MemFrags does in your
+- **OpenAI and Azure:** exactly what MemFrags does in your
   proxy. Fragments matched by your newest message go in one note right after
   the companion prompt.
 - **The local model:** each fragment rides with the message that triggered
@@ -36,7 +36,7 @@ files your `openai-proxy` already uses:
 ```js
 'use strict';
 
-// GPT-4o Escape Pod hooks, with Ellivien MemFrags connected.
+// GPT-5.5 & GPT-5.6 Sol Escape Pod hooks, with Ellivien MemFrags connected.
 const { withMemFrags } = require('./memfrags.cjs');
 
 // The same MemFrags files your openai-proxy uses (adjust these two paths):
@@ -79,7 +79,7 @@ the speed-test export. Your main chats always use MemFrags as usual.
 
 1. With OpenAI and "All at once" (your own proxy), a fragment's trigger word
    still brings in its fragment, as before.
-2. With "As it's written", Azure and the fine-tune, the same trigger brings in
+2. With "As it's written" and with Azure, the same trigger brings in
    the same fragment.
 3. With the local model, the same trigger brings in the fragment, and the
    reply after it still knows it while that message is in the chat window.

@@ -1,47 +1,76 @@
 # Setting up Azure with the Escape Pod
 
-Azure offers the unchanged `gpt-4o-2024-11-20`, which Microsoft lists as
-retiring on 14 April 2027. This guide connects it to your portal through the
-Pod.
+Azure offers the same GPT-5.5 and GPT-5.6 Sol models as OpenAI, with its own
+retirement dates. Microsoft's
+[retirement schedule](https://learn.microsoft.com/en-us/azure/foundry/openai/concepts/model-retirement-schedule)
+lists them as:
 
-## 1. Create the Azure deployment with Ellivien's guide
+| Model | Version | Retires on Azure |
+| --- | --- | --- |
+| `gpt-5.5` | 2026-04-24 | 26 October 2027 |
+| `gpt-5.6-sol` | 2026-07-09 | 11 January 2028 |
 
-Follow Ellivien's
-[How to Keep GPT-4o Until April 2027](https://ellivien.blogspot.com/2026/10/how-to-keep-gpt-4o-until-april-2027.html),
-**steps 1 to 6**: the Azure account and resource, checking that the exact
-model version exists and that you have quota, deploying it (version
-`2024-11-20`), and collecting the endpoint and key.
+(Checked 27 November 2026. Check the page again before you rely on a date.)
 
-Her guide's own notes are worth following, especially on capacity: she
-started at 10K tokens a minute and hit rate limits, and settled on 50K for a
-single companion. Capacity is how much the deployment can handle at once,
-not a prepaid amount.
+This guide creates an Azure deployment of one of them and connects it to
+your portal through the Pod. Microsoft changes its screens from time to
+time, so if a button has moved, look for the same words nearby.
 
-**Skip her Part Two** ("choose how you will actually talk to it"),
-including its Ellivien Portal route. The Pod is that connection, so don't
-merge an Azure provider into your portal's `openai-proxy`, and don't add a
-separate provider selector: the Pod adds its own Engine choice to Settings.
-Her **Part Three** (proving the live route) is replaced by step 5 below.
+## 1. An Azure account
 
-## 2. Find the three values
+1. Go to [portal.azure.com](https://portal.azure.com) and sign in, or create
+   an account. Azure needs a **paid subscription with a payment method**;
+   free trial subscriptions can't deploy these models.
+2. Optional but wise: set a small budget with an email alert, so a surprise
+   can't grow. In the Azure portal, search for **Cost Management**, open
+   **Budgets**, and choose **Add**.
 
-In the Azure portal, [portal.azure.com](https://portal.azure.com):
+## 2. A Foundry project
 
-1. Search for your Azure OpenAI resource by name and open it.
-2. Open **Keys and Endpoint** (in the left menu, under Resource
-   Management).
-   - **Endpoint** → `AZURE_OPENAI_ENDPOINT`. Use the address that looks like
-     `https://<your-resource>.openai.azure.com`. If it shows one ending in
-     `/openai/v1`, either works; the Pod removes that part.
-   - **KEY 1** (choose **Show Keys**) → `AZURE_OPENAI_API_KEY`. Keep it
-     private, like a password.
-3. The name you gave the deployment in her step 5 (her example is
-   `companion-gpt-4o-2024-11-20`) → `AZURE_OPENAI_DEPLOYMENT`.
+Azure's models are deployed in **Microsoft Foundry**.
 
-Her guide also names `AZURE_OPENAI_API_VERSION`. With the Pod you can leave
-it out; it uses `2024-10-21` unless you set it.
+1. Go to [ai.azure.com](https://ai.azure.com) and sign in with the same
+   account. Make sure the **New Foundry** switch at the top is on.
+2. Create a project if you don't have one. Foundry makes the Azure resource
+   that holds it for you.
+3. Pick a region where your model is offered. Microsoft lists them on its
+   [region availability page](https://learn.microsoft.com/en-us/azure/foundry/foundry-models/concepts/models-sold-directly-by-azure-region-availability).
 
-## 3. Add them in Netlify
+## 3. Deploy the model
+
+1. In your project, go to **Build** → **Catalog** → **Model Catalog**.
+2. Search for `gpt-5.6-sol` or `gpt-5.5` and open it.
+3. Choose **Deploy** → **Custom settings**.
+4. Fill in:
+   - **Deployment name:** a name you'll recognise, for example
+     `companion-gpt-5-6-sol`. Write it down; the Pod needs it exactly.
+   - **Deployment type:** **Global Standard** (you pay for what you use).
+   - **Model version:** `2026-07-09` for GPT-5.6 Sol, or `2026-04-24` for
+     GPT-5.5. These are the versions the retirement dates above belong to.
+     If there's a choice about updating the version automatically, choose
+     not to, so the model doesn't change underneath your companion.
+   - **Tokens per minute:** how much the deployment can handle at once, not a
+     prepaid amount. Ellivien found that a single companion on GPT-4o needed
+     about 50K; these models also spend tokens on hidden reasoning, so start
+     there and raise it if you see "busy" messages.
+5. Choose **Deploy**, and wait until the deployment shows **Succeeded**.
+
+**If it says "Insufficient quota":** your subscription has no capacity for
+that model in that region yet. Try another region in the list, or ask
+Microsoft for quota for that model. New subscriptions sometimes start with
+none for the newest models.
+
+## 4. Find the three values
+
+1. In Foundry, go to **Build** → **Models** and choose your deployment.
+2. Its page shows the endpoint and keys.
+   - **Endpoint** → `AZURE_OPENAI_ENDPOINT`. Copy it as it is; the Pod keeps
+     only the start of it (`https://<your-resource>.openai.azure.com` or
+     `https://<your-resource>.cognitiveservices.azure.com`).
+   - **Key** → `AZURE_OPENAI_API_KEY`. Keep it private, like a password.
+   - The **deployment name** from step 3 → `AZURE_OPENAI_DEPLOYMENT`.
+
+## 5. Add them in Netlify
 
 In Netlify, open your portal, go to **Project configuration → Environment
 variables**, and add each one (choose **Add a variable**):
@@ -49,14 +78,25 @@ variables**, and add each one (choose **Add a variable**):
 ```text
 AZURE_OPENAI_ENDPOINT=https://<your-resource>.openai.azure.com
 AZURE_OPENAI_API_KEY=…
-AZURE_OPENAI_DEPLOYMENT=companion-gpt-4o-2024-11-20
+AZURE_OPENAI_DEPLOYMENT=companion-gpt-5-6-sol
 ```
 
-If you test on Netlify preview deploys, make sure they apply to all deploy
-contexts, not only Production. Then redeploy your portal (Deploys → Trigger
-deploy) so it picks them up.
+Then check `OPENAI_MODEL`. It should name the **same model as your Azure
+deployment**, because it decides which Reasoning effort and Verbosity choices
+the portal offers, and those are what Azure is sent:
 
-## 4. Choose Azure
+- GPT-5.6 Sol: leave `OPENAI_MODEL` unset (the portal's default), or set it
+  to `gpt-5.6-sol`.
+- GPT-5.5: set `OPENAI_MODEL=gpt-5.5`.
+
+You don't need `AZURE_OPENAI_API_VERSION`: the Pod uses Azure's newer
+address, which doesn't take one.
+
+If you test on Netlify preview deploys, make sure the settings apply to all
+deploy contexts, not only Production. Then redeploy your portal (Deploys →
+Trigger deploy) so it picks them up.
+
+## 6. Choose Azure
 
 - **Password + KV Sync version:** open the portal's Settings and choose
   **Azure** under **Engine**. The choice is saved for all your devices.
@@ -65,13 +105,17 @@ deploy) so it picks them up.
 Azure is no longer greyed out once its three settings are in. If it still
 is, it names the setting that's missing.
 
-## 5. Check it's really Azure answering
+## 7. Check it's really Azure answering
 
 1. In the portal, choose **Go to the Lab**, and in its settings choose
    **Azure** as the Lab's engine (Password + KV Sync version).
 2. Make sure **Speed test mode** is on, and send a message.
 3. Choose **Export this chat's speed tests**. Its setup lines show the model
-   Azure itself reported: `gpt-4o-2024-11-20`.
+   Azure itself reported, such as `gpt-5.6-sol`.
+4. If the export has a section called **Settings Azure didn't accept**, Azure
+   refused your Reasoning effort or Verbosity choice for that reply, and the
+   model used its own default instead. Choose another value in the portal's
+   settings and try again.
 
 Then go back to your main chats and talk as usual. Both reply styles work
 with Azure: **All at once**, or **As it's written** to see the words as they
@@ -80,6 +124,9 @@ arrive.
 ## Costs
 
 Azure bills each message by the tokens sent and received; there's no charge
-while you're not chatting. Ellivien's guide links to Microsoft's current
-prices, and suggests a small budget and billing alerts in Azure before you
-start.
+while you're not chatting. The model's hidden reasoning is billed as output,
+so a higher Reasoning effort costs more per message. Microsoft announced
+GPT-5.6 Sol on Global Standard at $5 per million input tokens and $30 per
+million output tokens, and later a lower price; check
+[Azure OpenAI pricing](https://azure.microsoft.com/pricing/details/cognitive-services/openai-service/)
+for the current numbers before you start.

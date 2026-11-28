@@ -1,7 +1,7 @@
 'use strict';
 
 /**
- * GPT-4o Escape Pod — the streaming route's work, kept apart from the
+ * GPT-5.5 & GPT-5.6 Sol Escape Pod — the streaming route's work, kept apart from the
  * Netlify function file (escape-pod-stream.mjs) so it can be tested directly.
  *
  * POST { messages, reasoningEffort?, verbosity?, engine?, memfrags? } → a
@@ -17,7 +17,6 @@ const engines = require('./engines.cjs');
 const { createReplyStream } = require('./stream.cjs');
 const { isAuthorized, passwordProtected } = require('./auth.cjs');
 const { readEngineSetting } = require('./engine-setting.cjs');
-const finetune = require('./finetune-control.cjs');
 const defaultHooks = require('./hooks.cjs');
 
 function json(status, body, headers = {}) {
@@ -72,31 +71,6 @@ async function handleStream(req, options = {}) {
     throw error;
   }
 
-  // The fine-tune only answers while awake. When the switch is set up,
-  // an asleep fine-tune gets a clear message instead of an Azure error, and
-  // every message restarts its quiet timer.
-  let onFinetuneAnswered = options.onFinetuneAnswered;
-  if (engine === 'finetune' && finetune.controlConfig(env).configured) {
-    const deps = { env, storeFetcher: options.storeFetcher, now: options.now };
-    let awake = true;
-    try {
-      awake = await finetune.isAwake(deps);
-    } catch (error) {
-      console.warn(`[escape-pod] fine-tune state unreadable, sending anyway: ${error.message}`);
-    }
-    if (!awake) {
-      return json(409, {
-        error: 'The fine-tune is asleep. Tap Wake above the message box, then send again.',
-        errorCode: 'finetune_asleep',
-        engine: 'finetune'
-      });
-    }
-    await finetune.touch(deps).catch((error) => {
-      console.warn(`[escape-pod] fine-tune activity not recorded: ${error.message}`);
-    });
-    onFinetuneAnswered = () => finetune.markReady(deps);
-  }
-
   let messages = payload.messages;
   try {
     const prepared = await hooks.prepareMessages(messages, { engine, memfragsOff: memfragsChoice === false });
@@ -124,7 +98,6 @@ async function handleStream(req, options = {}) {
     signal: req.signal,
     fetcher: options.fetcher,
     wait: options.wait,
-    onFinetuneAnswered,
     pingMs: options.pingMs,
     deadlineMs: options.deadlineMs,
     hangupWaitMs: options.hangupWaitMs,

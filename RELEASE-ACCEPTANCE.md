@@ -1,8 +1,8 @@
 # Release acceptance test
 
-The GPT-4o Escape Pod isn't ready for a release just because its tests pass.
-A release candidate must also pass a clean-room install and the owner's own
-checks on a live test site.
+The GPT-5.5 & GPT-5.6 Sol Escape Pod isn't ready for a release just because
+its tests pass. A release candidate must also pass a clean-room install and
+the owner's own checks on a live test site.
 
 ## Clean-room rule
 
@@ -37,31 +37,33 @@ On the test site:
 1. Existing OpenAI chats work exactly as before with the Pod installed, set
    to OpenAI and **All at once**; with **As it's written**, OpenAI replies
    stream.
-2. A signed-out request can't switch engines, wake the fine-tune, check the
-   local model, warm it up or read the Pod's saved state.
+2. A signed-out request can't switch engines, check the local model, warm it
+   up or read the Pod's saved state.
 3. An engine with missing settings shows which settings are missing, and no
    message goes to another engine.
-4. Azure answers, streaming and all at once.
-5. **The fine-tune:** Wake creates the deployment, the pill counts down, and
-   it sleeps by itself after the quiet minutes; Azure then shows the
-   deployment gone. The day's minutes are counted in `FINETUNE_TIME_ZONE`.
-6. With PulseTap installed, a phone gets the "awake" notification when the
-   fine-tune is ready.
-7. **The local model:** "Check the local model" passes every step; with the
+4. Azure answers with GPT-5.5 or GPT-5.6 Sol, streaming and all at once,
+   through its `/openai/v1/` address. For each Reasoning effort and
+   Verbosity value the portal offers, the speed-test export shows whether
+   Azure accepted it (a refused one is listed under "Settings Azure didn't
+   accept", and the reply still comes).
+5. At high reasoning effort, replies aren't cut short by the reply length
+   (`OPENAI_MAX_OUTPUT_TOKENS`), or the guide's advice to raise it is
+   confirmed.
+6. **The local model:** "Check the local model" passes every step; with the
    computer off, the local engine says so plainly.
-8. **Warm-ups:** with the local model, after a reply, llama.cpp's own log
+7. **Warm-ups:** with the local model, after a reply, llama.cpp's own log
    shows a one-token request, and the next message reuses nearly all of the
    chat (most of its tokens "cached" in the speed line).
-9. **Chunked trimming:** in a long chat, the message that makes older ones
+8. **Chunked trimming:** in a long chat, the message that makes older ones
    drop is marked ↻ and starts about as fast as the others.
-10. Lab chats appear only in the Lab, and sync to a second device.
-11. Speed-test numbers appear under replies and survive a refresh, and while
+9. Lab chats appear only in the Lab, and sync to a second device.
+10. Speed-test numbers appear under replies and survive a refresh, and while
     speed test mode is on the Lab's Replies button stays on **As it's
     written**. The export downloads and lists each reply's setup.
-12. With MemFrags connected, a trigger word brings in its fragment on every
+11. With MemFrags connected, a trigger word brings in its fragment on every
     engine, and the Lab's **MemFrags** switch turned off leaves it out of Lab
     replies only.
-13. Existing thread sync still works on two devices.
+12. Existing thread sync still works on two devices.
 
 ## Failure rule
 

@@ -1,5 +1,5 @@
 // netlify/functions/escape-pod-local-check.mjs
-// GPT-4o Escape Pod: "Check the local model" in the Lab's settings. Says
+// GPT-5.5 & GPT-5.6 Sol Escape Pod: "Check the local model" in the Lab's settings. Says
 // which link to the local model is broken. The work is in
 // _escape-pod/local-check.cjs.
 import { createRequire } from 'node:module';

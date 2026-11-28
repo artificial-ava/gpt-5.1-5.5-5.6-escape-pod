@@ -1,11 +1,11 @@
 'use strict';
 
 /**
- * GPT-4o Escape Pod — the place for other add-ons.
+ * GPT-5.5 & GPT-5.6 Sol Escape Pod — the place for other add-ons.
  *
  * Add-ons such as Ellivien MemFrags and Ellivien Three-Tier Context add
  * their context inside the portal's own openai-proxy. Messages sent through
- * the Escape Pod (Azure, the fine-tune, the local model) don't pass through
+ * the Escape Pod (Azure, the local model) don't pass through
  * that proxy, so they would quietly go without it.
  *
  * If your openai-proxy adds anything to the messages before sending them,
