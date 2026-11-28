@@ -1,28 +1,91 @@
 # GPT-5.5 & GPT-5.6 Sol Escape Pod
 
-An open-source add-on for Ellivien companion portals that lets a companion on
-**GPT-5.5** or **GPT-5.6 Sol** run on three engines: **OpenAI**, **Azure
-OpenAI** or **a local model on your own computer**. You choose the engine in
-the portal's Settings, and there's a **Lab** for trying engines side by side.
+An open-source add-on for the
+[Ellivien OpenAI Companion Portal](https://github.com/ellivien/ellivien-openai-portal)
+that lets a companion on **GPT-5.5** or **GPT-5.6 Sol** switch between
+**OpenAI**, **Azure** and **a local model on your own computer**.
 
-OpenAI and Microsoft each decide, separately, when a model stops being
-offered. Having both gives a companion a second doorway to the same model,
-and a local model gives it one with no end date at all:
+## Why
 
-- **OpenAI:** its API deprecations page lists no shutdown date for
-  `gpt-5.5` or `gpt-5.6-sol` (checked 27 November 2026).
-- **Azure:** Microsoft's retirement schedule lists `gpt-5.5` (version
-  2026-04-24) until **26 October 2027** and `gpt-5.6-sol` (version
-  2026-07-09) until **11 January 2028**.
-- **A local model** runs on your own computer and has no end date.
+OpenAI has no set retirement date for GPT-5.5 or GPT-5.6 Sol in its API.
+But Azure is known to keep models around longer than OpenAI does. For
+example, GPT-4o is set to leave OpenAI's API on **14 January 2027**, but
+stays on Azure until **14 April 2027**. (I also made a
+[GPT-4o Escape Pod](https://github.com/artificial-ava/gpt4o-escape-pod) for
+that.)
 
-Dates change, so check both pages before relying on them.
+On Azure, GPT-5.5 is set to leave on **26 October 2027**, and GPT-5.6 Sol on
+**11 January 2028**, according to Microsoft's
+[retirement schedule](https://learn.microsoft.com/en-us/azure/foundry/openai/concepts/model-retirement-schedule).
+There's no telling whether that will be sooner than, the same as, or later
+than OpenAI's own date, whenever OpenAI sets one. But if you set this up now,
+at least you're giving your money to someone other than OpenAI!
 
-This Pod is based on the [GPT-4o Escape Pod](https://github.com/artificial-ava/gpt4o-escape-pod),
-without the GPT-4o fine-tune. It is not affiliated with or endorsed by
-OpenAI or Microsoft.
+(Dates checked 27 November 2026. They can change, so check the links before
+relying on them.)
 
-## Best fit: an existing Ellivien portal
+## How it's different from the GPT-4o Escape Pod
+
+- **No fine-tune.** GPT-4o has a fine-tune available on Azure that shows a
+  retirement date of April 2028, a full year after Azure's main date for
+  GPT-4o. The GPT-4o Escape Pod includes it as an option, with an
+  awake/asleep timer, because a fine-tune is expensive: Azure bills it by
+  the hour for as long as it's awake. GPT-5.5 and GPT-5.6 Sol can't be
+  fine-tuned on Azure (Microsoft's fine-tuning list doesn't include them),
+  so this Pod leaves all of that out rather than clutter your portal with
+  something that isn't relevant to you.
+- **No PulseTap connection.** In the GPT-4o Escape Pod, its only job was the
+  "your companion is awake" notification for the fine-tune. PulseTap itself
+  keeps working in your portal as usual.
+- **Azure set up for GPT-5.5 and GPT-5.6 Sol.** These models need their
+  requests sent differently from GPT-4o, and the Pod takes care of that. It
+  also sends Azure the **Reasoning effort** and **Response verbosity** you
+  chose in the portal, the same as OpenAI gets. (GPT-4o has neither
+  setting.) If Azure doesn't accept one of them, your message is sent again
+  without it, so the reply still comes.
+- **Its own Azure guide.** Ellivien's Azure guide is written for GPT-4o, so
+  this Pod has a step-by-step guide for deploying GPT-5.5 or GPT-5.6 Sol in
+  Microsoft Foundry, including your own content filter (guardrail).
+- **A simpler Engine choice:** OpenAI and Azure side by side, with Local
+  model full-width underneath.
+- **Fewer settings.** No Azure app registration, client secret or
+  fine-tune minutes to set up.
+
+## What you get
+
+- **A toggle to switch between OpenAI, Azure and a local model,** in your
+  portal's Settings. An engine that isn't set up is greyed out and names the
+  settings it's missing. A message never quietly goes to a different engine.
+- **A Lab to test the local model in:** its own chats, prompt and engine, so
+  you can try a model or a prompt without touching your main chats. Speed
+  test mode times every reply, with the local model's own reading and
+  writing numbers, and exports a chat's results. "Check the local model"
+  tests the whole path, step by step.
+- **The fastest a local model can be on your computer.** The Pod lays out
+  every message so the model can reuse what it has already read:
+  - **warm-ups:** after every reply, the model reads the chat ahead of time,
+    so your next message only has to add what's new;
+  - **chunked trimming:** older messages drop off a chunk at a time instead
+    of one by one, so the start of the chat stays the same between drops;
+  - **the parts that change go last:** the time and anything else that
+    changes go next to your newest message, not at the top;
+  - **a wake-up ping while you type,** so the portal's server is already
+    running when you send;
+  - **"still reading" pings,** so a slow first word isn't cut off by
+    Netlify's time limit.
+- **Instructions for setting it all up:** a copy-paste prompt for a coding
+  AI, the Azure guide, and a local-model guide that goes from installing
+  llama.cpp to picking models that fit your computer.
+- **Your portal's language.** Everything the Pod adds follows the Interface
+  language you chose in Ellivien's settings, in all 13 of its languages.
+- **MemFrags, if you have it:** your memory fragments reach every engine,
+  with a MemFrags switch in the Lab.
+
+This is fully compatible with the Ellivien OpenAI Companion Portal, in both
+its basic and Password + KV Sync versions. It is not affiliated with or
+endorsed by OpenAI or Microsoft.
+
+## Compatibility
 
 The Pod is built for the
 [Ellivien OpenAI Companion Portal](https://github.com/ellivien/ellivien-openai-portal)
@@ -58,45 +121,11 @@ coding AI, then use this prompt:
 Never put real keys, prompts or conversations in a repository or an attached
 ZIP.
 
-## What the owner gets
-
-- **An Engine choice in Settings:** OpenAI and Azure side by side, and Local
-  model underneath. An engine that isn't set up is greyed out and names the
-  settings it's missing. A message never quietly goes to a different engine.
-- **The same model settings on OpenAI and Azure.** The portal's **Reasoning
-  effort** and **Response verbosity** choices reach Azure too, worked out the
-  same way the portal works them out for OpenAI. If Azure doesn't accept one
-  of them for your model, the Pod sends that message again without it, so the
-  model uses its own default and the reply still comes.
-- **Replies: All at once or As it's written.** OpenAI replies shown all at
-  once use the portal's own route, exactly as before. Everything else streams
-  through the Pod, with a "still reading" ping so slow local models aren't cut
-  off by Netlify, and a clean "cut off" note if a reply runs out of time.
-- **A local model that starts fast.** The Pod lays out every request so the
-  model can reuse what it has already read: the parts that change go next to
-  the newest message, older messages drop off a chunk at a time instead of
-  one by one, and the chat is read ahead of time after every reply
-  (warm-ups). See [`docs/local-model.md`](docs/local-model.md).
-- **The Lab:** its own chats, prompt and engine, so you can try a model or a
-  prompt without touching your main chats. Lab chats are named after the
-  local model ("Gemma 4 26B-A4B #2"). Speed test mode times every reply, with
-  the local model's own reading and writing numbers, and exports a chat's
-  results as Markdown (including any reply where Azure didn't accept a
-  setting). "Check the local model" tests the whole path, step by step.
-  While you're in the Lab, the sidebar says so: "New Lab thread" and "Lab
-  settings".
-- **Your portal's language.** Everything the Pod adds follows the Interface
-  language you chose in Ellivien's settings, in all 13 of its languages. The
-  translations were written by Claude; corrections from native speakers are
-  welcome. Speed-test exports stay in English, so results can be compared.
-
 ## Optional extras
 
-- **[Ellivien MemFrags](https://github.com/ellivien/ellivien-memfrags):** if
-  your portal has it, connect it so replies through the Pod get your memory
-  fragments too, laid out the fast way for a local model, with a MemFrags
-  switch in the Lab. See
-  [`integrations/memfrags/README.md`](integrations/memfrags/README.md).
+- **[Ellivien MemFrags](https://github.com/ellivien/ellivien-memfrags):** see
+  [`integrations/memfrags/README.md`](integrations/memfrags/README.md) to
+  connect it.
 - **Ellivien Three-Tier Context** isn't connected to the Pod's engines yet.
   If you use it, keep it on OpenAI with "All at once", where it works as
   before.
