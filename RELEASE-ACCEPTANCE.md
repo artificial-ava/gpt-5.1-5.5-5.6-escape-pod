@@ -64,6 +64,10 @@ On the test site:
     engine, and the Lab's **MemFrags** switch turned off leaves it out of Lab
     replies only.
 12. Existing thread sync still works on two devices.
+13. On a fresh device (or a private browser window) signed in for the first
+    time, every chat comes back from the cloud by itself, Lab chats only in
+    the Lab, and the portal opens on the main chats even if a Lab chat was
+    the newest. (Needs Ellivien's portal v0.1.3 or later.)
 
 ## Failure rule
 

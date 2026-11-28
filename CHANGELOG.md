@@ -37,5 +37,9 @@ GPT-4o fine-tune.
   errors and "Check the local model") follows Ellivien's Interface language
   setting. Speed-test exports stay in English. In the Lab, her "New thread"
   and "Display & context" read "New Lab thread" and "Lab settings".
+- **Fresh devices:** tested with Ellivien's portal v0.1.3, whose fresh device
+  restores every chat from the cloud by itself. If the newest chat restored
+  is a Lab chat, a device that has never used the Lab opens on the main
+  chats instead.
 - Guides: `INSTALL-WITH-AI.md`, the portal integration guide, the Azure guide
   for GPT-5.5 and GPT-5.6 Sol, the local-model guide and `.env.example`.
