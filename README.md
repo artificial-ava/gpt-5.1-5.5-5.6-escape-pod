@@ -3,14 +3,15 @@
 An open-source add-on for the
 [Ellivien OpenAI Companion Portal](https://github.com/ellivien/ellivien-openai-portal)
 that lets a companion on **GPT-5.5** or **GPT-5.6 Sol** switch between
-**OpenAI**, **Azure** and **a local model on your own computer**.
+**OpenAI**, **Azure** and **a local model on your own computer** - chosen 
+from the portal's Settings, with a **Lab** for testing local models.
 
 ## Why
 
 OpenAI has no set retirement date for GPT-5.5 or GPT-5.6 Sol in its API.
-But Azure is known to keep models around longer than OpenAI does. For
-example, GPT-4o is set to leave OpenAI's API on **14 January 2027**, but
-stays on Azure until **14 April 2027**. (I also made a
+But **Azure** is known to keep models around longer than OpenAI does. For
+example, GPT-4o is set to leave OpenAI's API on 14 January 2027, but
+stays on Azure until 14 April 2027. (I also made a
 [GPT-4o Escape Pod](https://github.com/artificial-ava/gpt4o-escape-pod) for
 that.)
 
@@ -24,19 +25,26 @@ at least you're giving your money to someone other than OpenAI!
 (Dates checked 27 November 2026. They can change, so check the links before
 relying on them.)
 
+Once the API is gone, a **local model** is where your companion can go next. 
+It runs on your own computer, so nothing retires it, and you can fine-tune it
+to be your companion. But first, you have to pick which local model you will 
+use. The Lab section of the GPT-5.5 & GPT-5.6 Sol Escape Pod gives you the 
+ideal place to experiment with different local models and choose which one 
+will work best. 
+
 ## How it's different from the GPT-4o Escape Pod
 
-- **No fine-tune.** GPT-4o has a fine-tune available on Azure that shows a
-  retirement date of April 2028, a full year after Azure's main date for
-  GPT-4o. The GPT-4o Escape Pod includes it as an option, with an
-  awake/asleep timer, because a fine-tune is expensive: Azure bills it by
+- **No Azure fine-tune.** GPT-4o has a fine-tune available on Azure that 
+  shows a retirement date of April 2028, a full year after Azure's main date 
+  for GPT-4o. The GPT-4o Escape Pod includes it as an option, with an
+  awake/asleep timer, because the fine-tune is expensive: Azure bills it by
   the hour for as long as it's awake. GPT-5.5 and GPT-5.6 Sol can't be
   fine-tuned on Azure (Microsoft's fine-tuning list doesn't include them),
   so this Pod leaves all of that out rather than clutter your portal with
   something that isn't relevant to you.
 - **No PulseTap connection.** In the GPT-4o Escape Pod, its only job was the
   "your companion is awake" notification for the fine-tune. PulseTap itself
-  keeps working in your portal as usual.
+  keeps working in your portal as usual, if you have it set up.
 - **Azure set up for GPT-5.5 and GPT-5.6 Sol.** These models need their
   requests sent differently from GPT-4o, and the Pod takes care of that. It
   also sends Azure the **Reasoning effort** and **Response verbosity** you
@@ -56,6 +64,10 @@ relying on them.)
 - **A toggle to switch between OpenAI, Azure and a local model,** in your
   portal's Settings. An engine that isn't set up is greyed out and names the
   settings it's missing. A message never quietly goes to a different engine.
+  **Replies: All at once or As it's written.** OpenAI replies shown all at
+  once use the portal's own route, exactly as before. Everything else streams
+  through the Pod, with a "still reading" ping so slow local models aren't cut
+  off by Netlify, and a clean "cut off" note if a reply runs out of time.
 - **A Lab to test the local model in:** its own chats, prompt and engine, so
   you can try a model or a prompt without touching your main chats. Speed
   test mode times every reply, with the local model's own reading and
@@ -78,7 +90,7 @@ relying on them.)
   llama.cpp to picking models that fit your computer.
 - **Your portal's language.** Everything the Pod adds follows the Interface
   language you chose in Ellivien's settings, in all 13 of its languages.
-- **MemFrags, if you have it:** your memory fragments reach every engine,
+- **MemFrags, if you have them:** your memory fragments reach every engine,
   with a MemFrags switch in the Lab.
 
 This is fully compatible with the Ellivien OpenAI Companion Portal, in both
