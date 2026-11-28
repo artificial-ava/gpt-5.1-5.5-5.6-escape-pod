@@ -121,6 +121,55 @@ Then go back to your main chats and talk as usual. Both reply styles work
 with Azure: **All at once**, or **As it's written** to see the words as they
 arrive.
 
+## Optional: your own content filter
+
+Azure checks every message and reply against a content filter, which
+Microsoft now calls a **guardrail**. A new deployment uses the
+**Microsoft Default** guardrail. If you want different settings (for
+example the same ones you use on another deployment), make your own and
+assign it to this deployment. The Pod needs no setting for this: the
+guardrail belongs to the deployment, so every message the Pod sends goes
+through it.
+
+**Make a guardrail:**
+
+1. In Foundry, open your project and choose **Build**, then **Guardrails** in
+   the left menu. (Older versions of Foundry call this **Guardrails &
+   controls**, **Safety + security** or **Content filters**.)
+2. Choose **Create Guardrail**. For each kind of content, pick it from the
+   list, choose where it's checked (your messages, the replies, or both) and
+   what happens, then choose **Add control**. To change one of the standard
+   ones, add it again with your setting and choose **Confirm** when asked.
+3. Choose **Next**, then **Add models**, tick your GPT-5.5 or GPT-5.6 Sol
+   deployment, and choose **Save**.
+4. Choose **Next**, give the guardrail a name you'll recognise, and choose
+   **Create**.
+
+**Already made one?** Choose **Build** → **Guardrails**, open it, choose
+**Next** to skip to the models, and tick your deployment. Or open the
+deployment under **Build** → **Models**, find **Guardrails**, choose
+**Manage**, then **Assign a new guardrail**. A change takes effect straight
+away.
+
+Good to know:
+
+- **A guardrail belongs to one Azure resource.** If you have one on another
+  resource (for example the one with your GPT-4o deployment), make a copy
+  with the same settings on this resource.
+- **Some settings need Microsoft's approval.** You can raise the level at
+  which content is blocked yourself. Switching filtering off, or setting the
+  main categories on replies to "annotate only" (marked but not blocked),
+  needs Microsoft's approval for modified guardrails, and some standard
+  controls can't be removed at all. Microsoft's
+  [guardrails guide](https://learn.microsoft.com/en-us/azure/foundry/guardrails/how-to-create-guardrails)
+  has the details.
+- You need the **Foundry Account Owner** role (or higher) on the resource to
+  make or change guardrails. If you created the resource yourself, you have
+  it.
+- **When a guardrail blocks something,** Azure refuses that message or reply,
+  and the portal shows "Azure couldn't answer:" followed by Azure's reason.
+  The Pod doesn't send it anywhere else.
+
 ## Costs
 
 Azure bills each message by the tokens sent and received; there's no charge
