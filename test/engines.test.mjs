@@ -122,7 +122,11 @@ test('Azure gets max_completion_tokens and the reasoning effort and verbosity th
   // GPT-5.5 has no "max": the portal picks medium, so Azure gets medium too.
   assert.equal(ask({ OPENAI_MODEL: 'gpt-5.5' }, { reasoningEffort: 'max' }).reasoning_effort, 'medium');
   assert.equal(ask({ OPENAI_MODEL: 'gpt-5.5' }, { reasoningEffort: 'xhigh' }).reasoning_effort, 'xhigh');
-  // Unset model: the portal's default, gpt-5.6-sol.
+  // GPT-5.1: none to high, with none as asked; no xhigh or max (the portal picks medium).
+  assert.equal(ask({ OPENAI_MODEL: 'gpt-5.1' }, { reasoningEffort: 'none' }).reasoning_effort, 'none');
+  assert.equal(ask({ OPENAI_MODEL: 'gpt-5.1' }, { reasoningEffort: 'xhigh' }).reasoning_effort, 'medium');
+  assert.equal(ask({ OPENAI_MODEL: 'gpt-5.1' }, { verbosity: 'low' }).verbosity, 'low');
+    // Unset model: the portal's default, gpt-5.6-sol.
   assert.equal(ask({}, { reasoningEffort: 'none' }).reasoning_effort, 'none');
   // The same cap setting as OpenAI.
   assert.equal(ask({ OPENAI_MAX_OUTPUT_TOKENS: '6000' }, {}).max_completion_tokens, 6000);

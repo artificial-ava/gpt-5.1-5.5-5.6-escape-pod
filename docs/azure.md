@@ -1,6 +1,6 @@
 # Setting up Azure with the Escape Pod
 
-Azure offers the same GPT-5.5 and GPT-5.6 Sol models as OpenAI, with its own
+Azure offers the same GPT-5.1, GPT-5.5 and GPT-5.6 Sol models as OpenAI, with its own
 retirement dates. Microsoft's
 [retirement schedule](https://learn.microsoft.com/en-us/azure/foundry/openai/concepts/model-retirement-schedule)
 lists them as:
@@ -9,6 +9,10 @@ lists them as:
 | --- | --- | --- |
 | `gpt-5.5` | 2026-04-24 | 26 October 2027 |
 | `gpt-5.6-sol` | 2026-07-09 | 11 January 2028 |
+| `gpt-5.1` | 2025-11-13 | 13 July 2027 |
+
+GPT-5.1 already has a date on OpenAI too: it leaves OpenAI's API on
+1 April 2027, so Azure keeps it about three and a half months longer.
 
 (Checked 27 November 2026. Check the page again before you rely on a date.)
 
@@ -39,14 +43,15 @@ Azure's models are deployed in **Microsoft Foundry**.
 ## 3. Deploy the model
 
 1. In your project, go to **Build** → **Catalog** → **Model Catalog**.
-2. Search for `gpt-5.6-sol` or `gpt-5.5` and open it.
+2. Search for `gpt-5.6-sol`, `gpt-5.5` or `gpt-5.1` and open it.
 3. Choose **Deploy** → **Custom settings**.
 4. Fill in:
    - **Deployment name:** a name you'll recognise, for example
      `companion-gpt-5-6-sol`. Write it down; the Pod needs it exactly.
    - **Deployment type:** **Global Standard** (you pay for what you use).
-   - **Model version:** `2026-07-09` for GPT-5.6 Sol, or `2026-04-24` for
-     GPT-5.5. These are the versions the retirement dates above belong to.
+   - **Model version:** `2026-07-09` for GPT-5.6 Sol, `2026-04-24` for
+     GPT-5.5, or `2025-11-13` for GPT-5.1. These are the versions the
+     retirement dates above belong to.
      If there's a choice about updating the version automatically, choose
      not to, so the model doesn't change underneath your companion.
    - **Tokens per minute:** how much the deployment can handle at once, not a
@@ -88,6 +93,9 @@ the portal offers, and those are what Azure is sent:
 - GPT-5.6 Sol: leave `OPENAI_MODEL` unset (the portal's default), or set it
   to `gpt-5.6-sol`.
 - GPT-5.5: set `OPENAI_MODEL=gpt-5.5`.
+- GPT-5.1: set `OPENAI_MODEL=gpt-5.1`. Its reasoning levels are none, low,
+  medium and high (none is its default, so it answers without thinking
+  first unless you choose otherwise).
 
 You don't need `AZURE_OPENAI_API_VERSION`: the Pod uses Azure's newer
 address, which doesn't take one.
@@ -140,7 +148,7 @@ through it.
    list, choose where it's checked (your messages, the replies, or both) and
    what happens, then choose **Add control**. To change one of the standard
    ones, add it again with your setting and choose **Confirm** when asked.
-3. Choose **Next**, then **Add models**, tick your GPT-5.5 or GPT-5.6 Sol
+3. Choose **Next**, then **Add models**, tick your GPT-5.1, GPT-5.5 or GPT-5.6 Sol
    deployment, and choose **Save**.
 4. Choose **Next**, give the guardrail a name you'll recognise, and choose
    **Create**.

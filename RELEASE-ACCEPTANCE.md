@@ -41,7 +41,7 @@ On the test site:
    up or read the Pod's saved state.
 3. An engine with missing settings shows which settings are missing, and no
    message goes to another engine.
-4. Azure answers with GPT-5.5 or GPT-5.6 Sol, streaming and all at once,
+4. Azure answers with GPT-5.1, GPT-5.5 or GPT-5.6 Sol, streaming and all at once,
    through its `/openai/v1/` address. For each Reasoning effort and
    Verbosity value the portal offers, the speed-test export shows whether
    Azure accepted it (a refused one is listed under "Settings Azure didn't

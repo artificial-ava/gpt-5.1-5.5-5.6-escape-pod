@@ -2,7 +2,7 @@
 
 An open-source add-on for the
 [Ellivien OpenAI Companion Portal](https://github.com/ellivien/ellivien-openai-portal)
-that lets a companion on **GPT-5.5** or **GPT-5.6 Sol** switch between
+that lets a companion on **GPT-5.5**, **GPT-5.6 Sol** or **GPT-5.1** switch between
 **OpenAI**, **Azure** and **a local model on your own computer** - chosen 
 from the portal's Settings, with a **Lab** for testing local models.
 
@@ -22,7 +22,11 @@ There's no telling whether that will be sooner than, the same as, or later
 than OpenAI's own date, whenever OpenAI sets one. But if you set this up now,
 at least you're giving your money to someone other than OpenAI!
 
-(Dates checked 27 November 2026. They can change, so check the links before
+**GPT-5.1 works too, and it's the clearest case for Azure.** OpenAI has
+already set a date for it: GPT-5.1 leaves OpenAI's API on **1 April 2027**,
+but stays on Azure until **13 July 2027**.
+
+(Dates checked 29 November 2026. They can change, so check the links before
 relying on them.)
 
 Once the API is gone, a **local model** is where your companion can go next. 
@@ -38,21 +42,21 @@ will work best.
   shows a retirement date of April 2028, a full year after Azure's main date 
   for GPT-4o. The GPT-4o Escape Pod includes it as an option, with an
   awake/asleep timer, because the fine-tune is expensive: Azure bills it by
-  the hour for as long as it's awake. GPT-5.5 and GPT-5.6 Sol can't be
-  fine-tuned on Azure (Microsoft's fine-tuning list doesn't include them),
+  the hour for as long as it's awake. GPT-5.1, GPT-5.5 and GPT-5.6 Sol can't
+  be fine-tuned on Azure (Microsoft's fine-tuning list doesn't include them),
   so this Pod leaves all of that out rather than clutter your portal with
   something that isn't relevant to you.
 - **No PulseTap connection.** In the GPT-4o Escape Pod, its only job was the
   "your companion is awake" notification for the fine-tune. PulseTap itself
   keeps working in your portal as usual, if you have it set up.
-- **Azure set up for GPT-5.5 and GPT-5.6 Sol.** These models need their
+- **Azure set up for GPT-5.1, GPT-5.5 and GPT-5.6 Sol.** These models need their
   requests sent differently from GPT-4o, and the Pod takes care of that. It
   also sends Azure the **Reasoning effort** and **Response verbosity** you
   chose in the portal, the same as OpenAI gets. (GPT-4o has neither
   setting.) If Azure doesn't accept one of them, your message is sent again
   without it, so the reply still comes.
 - **Its own Azure guide.** Ellivien's Azure guide is written for GPT-4o, so
-  this Pod has a step-by-step guide for deploying GPT-5.5 or GPT-5.6 Sol in
+  this Pod has a step-by-step guide for deploying GPT-5.1, GPT-5.5 or GPT-5.6 Sol in
   Microsoft Foundry, including your own content filter (guardrail).
 - **A simpler Engine choice:** OpenAI and Azure side by side, with Local
   model full-width underneath.
@@ -153,9 +157,10 @@ ZIP.
 ## Setting up the engines
 
 - **OpenAI** works as the portal always has. The portal uses `gpt-5.6-sol`
-  unless you set `OPENAI_MODEL` (for example `OPENAI_MODEL=gpt-5.5`).
+  unless you set `OPENAI_MODEL` (for example `OPENAI_MODEL=gpt-5.5` or
+  `OPENAI_MODEL=gpt-5.1`).
 - **Azure:** follow [`docs/azure.md`](docs/azure.md). It walks through
-  deploying GPT-5.5 or GPT-5.6 Sol in Microsoft Foundry and connecting it
+  deploying GPT-5.1, GPT-5.5 or GPT-5.6 Sol in Microsoft Foundry and connecting it
   through the Pod.
 - **A local model:** follow [`docs/local-model.md`](docs/local-model.md).
 
@@ -169,7 +174,9 @@ Two settings from the portal also shape Azure's replies:
 
 - `OPENAI_MODEL` decides which Reasoning effort and Verbosity choices the
   portal offers, and so what Azure is sent. Set it to the same model as your
-  Azure deployment (`gpt-5.5` or `gpt-5.6-sol`).
+  Azure deployment (`gpt-5.1`, `gpt-5.5` or `gpt-5.6-sol`). Each model has
+  its own reasoning levels (GPT-5.1: none, low, medium and high), and the
+  portal offers only the ones that model has.
 - `OPENAI_MAX_OUTPUT_TOKENS` is the longest reply, for OpenAI and Azure alike
   (4,000 if not set). On these models the hidden reasoning counts toward it,
   so if replies come back short or empty at high reasoning effort, raise it.

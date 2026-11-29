@@ -41,5 +41,9 @@ GPT-4o fine-tune.
   restores every chat from the cloud by itself. If the newest chat restored
   is a Lab chat, a device that has never used the Lab opens on the main
   chats instead.
+- **GPT-5.1 too:** the README and Azure guide cover deploying GPT-5.1
+  (version 2025-11-13), whose dates make the clearest case for Azure
+  (OpenAI's API until 1 April 2027, Azure until 13 July 2027). No code
+  change: the portal already knows its reasoning levels.
 - Guides: `INSTALL-WITH-AI.md`, the portal integration guide, the Azure guide
   for GPT-5.5 and GPT-5.6 Sol, the local-model guide and `.env.example`.

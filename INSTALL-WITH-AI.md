@@ -66,7 +66,7 @@ Optional:
   `integrations/memfrags/README.md`.
 - **Azure:** walk the owner through `docs/azure.md` in their own Azure
   account. Make sure `OPENAI_MODEL` names the same model as their Azure
-  deployment (`gpt-5.5` or `gpt-5.6-sol`), since it decides the reasoning
+  deployment (`gpt-5.1`, `gpt-5.5` or `gpt-5.6-sol`), since it decides the reasoning
   effort and verbosity Azure is sent.
 - **A local model:** walk the owner through `docs/local-model.md` on their
   own computer.
