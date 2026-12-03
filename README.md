@@ -2,28 +2,29 @@
 
 An open-source add-on for the
 [Ellivien OpenAI Companion Portal](https://github.com/ellivien/ellivien-openai-portal)
-that lets a companion on **GPT-5.5**, **GPT-5.6 Sol** or **GPT-5.1** switch between
+that lets a companion on **GPT-5.1**, **GPT-5.5** or **GPT-5.6 Sol** switch between
 **OpenAI**, **Azure** and **a local model on your own computer** - chosen 
 from the portal's Settings, with a **Lab** for testing local models.
 
 ## Why
 
-OpenAI has no set retirement date for GPT-5.5 or GPT-5.6 Sol in its API.
-But **Azure** is known to keep models around longer than OpenAI does. For
+**Azure** is known to keep models around longer than OpenAI does. For
 example, GPT-4o is set to leave OpenAI's API on 14 January 2027, but
 stays on Azure until 14 April 2027. (I also made a
 [GPT-4o & GPT-4.1 Escape Pod](https://github.com/artificial-ava/gpt-4o-4.1-escape-pod) for
-that.)
+that.) Here's where each model stands, according to Microsoft's
+[retirement schedule](https://learn.microsoft.com/en-us/azure/foundry/openai/concepts/model-retirement-schedule):
 
-On Azure, GPT-5.5 is set to leave on **26 October 2027**, and GPT-5.6 Sol on
-**11 January 2028**, according to Microsoft's
-[retirement schedule](https://learn.microsoft.com/en-us/azure/foundry/openai/concepts/model-retirement-schedule).
-There's no telling whether that will be sooner than, the same as, or later
-than OpenAI's own date, whenever OpenAI sets one. But if you set this up now,
-at least you're giving your money to someone other than OpenAI!
+**GPT-5.1 is the clearest case for Azure.** OpenAI has already set a date
+for it: GPT-5.1 leaves OpenAI's API on **1 April 2027**, but stays on Azure
+until **15 May 2027**.
 
-**GPT-5.6 Sol is the urgent one.** OpenAI is retiring it from ChatGPT on
-23 December 2026, and unlike before, its
+**GPT-5.5** has no retirement date in OpenAI's API yet. On Azure, it's set
+to leave on **26 October 2027**.
+
+**GPT-5.6 Sol** has no retirement date in OpenAI's API either, and stays on
+Azure until **11 January 2028**. But it's the urgent one: OpenAI is retiring
+it from ChatGPT on 23 December 2026, and unlike before, its
 [notice](https://help.openai.com/en/articles/9624314-model-release-notes)
 doesn't say the API is unaffected. If you want Azure as a backup, deploy
 `gpt-5.6-sol` (version `2026-07-09`) now, in the Azure subscription you'll
@@ -32,9 +33,10 @@ subscriptions that have already deployed it can keep using it. Ellivien's
 [How to Secure GPT-5.6 Sol Until January 2028](https://ellivien.blogspot.com/2026/12/how-to-secure-gpt-56-sol-until-january.html)
 and [`docs/azure.md`](docs/azure.md) explain how.
 
-**GPT-5.1 works too, and it's the clearest case for Azure.** OpenAI has
-already set a date for it: GPT-5.1 leaves OpenAI's API on **1 April 2027**,
-but stays on Azure until **15 May 2027**.
+There's no telling whether Azure's dates for GPT-5.5 and GPT-5.6 Sol will be
+sooner than, the same as, or later than OpenAI's own, whenever OpenAI sets
+them. But if you set this up now, at least you're giving your money to
+someone other than OpenAI!
 
 (Dates checked 3 December 2026. They can change, so check the links before
 relying on them.)
@@ -167,8 +169,8 @@ ZIP.
 ## Setting up the engines
 
 - **OpenAI** works as the portal always has. The portal uses `gpt-5.6-sol`
-  unless you set `OPENAI_MODEL` (for example `OPENAI_MODEL=gpt-5.5` or
-  `OPENAI_MODEL=gpt-5.1`).
+  unless you set `OPENAI_MODEL` (for example `OPENAI_MODEL=gpt-5.1` or
+  `OPENAI_MODEL=gpt-5.5`).
 - **Azure:** follow [`docs/azure.md`](docs/azure.md). It walks through
   deploying GPT-5.1, GPT-5.5 or GPT-5.6 Sol in Microsoft Foundry and connecting it
   through the Pod.
