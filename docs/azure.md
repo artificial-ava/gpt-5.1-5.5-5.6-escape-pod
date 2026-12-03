@@ -9,12 +9,22 @@ lists them as:
 | --- | --- | --- |
 | `gpt-5.5` | 2026-04-24 | 26 October 2027 |
 | `gpt-5.6-sol` | 2026-07-09 | 11 January 2028 |
-| `gpt-5.1` | 2025-11-13 | 13 July 2027 |
+| `gpt-5.1` | 2025-11-13 | 15 May 2027 |
 
 GPT-5.1 already has a date on OpenAI too: it leaves OpenAI's API on
-1 April 2027, so Azure keeps it about three and a half months longer.
+1 April 2027, so Azure keeps it about six weeks longer.
 
-(Checked 27 November 2026. Check the page again before you rely on a date.)
+(Checked 3 December 2026. Check the page again before you rely on a date.)
+
+**Deploy early, even if you won't use it yet.** Once Microsoft deprecates a
+model, only existing customers can keep using it: Azure subscriptions that
+have already deployed that exact model version. Microsoft's general rule is
+that this happens 12 months after a model's launch (around July 2027 for
+GPT-5.6 Sol). So you can do steps 1 to 3 now, send one test message, and
+leave the rest of this guide until you need it. See
+[Keep it](#8-keep-it) at the end. Ellivien's
+[How to Secure GPT-5.6 Sol Until January 2028](https://ellivien.blogspot.com/2026/12/how-to-secure-gpt-56-sol-until-january.html)
+covers the same steps for GPT-5.6 Sol.
 
 This guide creates an Azure deployment of one of them and connects it to
 your portal through the Pod. Microsoft changes its screens from time to
@@ -23,8 +33,13 @@ time, so if a button has moved, look for the same words nearby.
 ## 1. An Azure account
 
 1. Go to [portal.azure.com](https://portal.azure.com) and sign in, or create
-   an account. Azure needs a **paid subscription with a payment method**;
-   free trial subscriptions can't deploy these models.
+   an account. New accounts get a $200 credit for their first 30 days, but a
+   free-trial subscription **can't deploy these models**. So upgrade it to
+   **pay-as-you-go** straight away (search for **Subscriptions**, open
+   yours, and choose **Upgrade**). You keep the $200 credit for the rest of
+   the 30 days, and it stays the same subscription.
+   Use the subscription you mean to keep: that's the one Microsoft will
+   count as an existing customer.
 2. Optional but wise: set a small budget with an email alert, so a surprise
    can't grow. In the Azure portal, search for **Cost Management**, open
    **Budgets**, and choose **Add**.
@@ -59,6 +74,10 @@ Azure's models are deployed in **Microsoft Foundry**.
      about 50K; these models also spend tokens on hidden reasoning, so start
      there and raise it if you see "busy" messages.
 5. Choose **Deploy**, and wait until the deployment shows **Succeeded**.
+6. Send it one test message: open the deployment in its **Playground** and
+   send a short message. A reply means it works. If
+   you're deploying now to keep the model for later, you can stop here and
+   come back to the rest when you need it.
 
 **If it says "Insufficient quota":** your subscription has no capacity for
 that model in that region yet. Try another region in the list, or ask
@@ -128,6 +147,19 @@ is, it names the setting that's missing.
 Then go back to your main chats and talk as usual. Both reply styles work
 with Azure: **All at once**, or **As it's written** to see the words as they
 arrive.
+
+## 8. Keep it
+
+To stay an existing customer, keep the **subscription**, the **Foundry
+resource** and the **deployment**. Don't delete them and make new ones
+later: a new subscription doesn't count, even in the same Azure account. You
+don't have to keep using the deployment; Azure has no rule about how often
+(using it every 15 days is Amazon Bedrock's rule). An unused Global
+Standard deployment costs nothing.
+
+Keep the endpoint and key private, like a password: in Netlify's
+environment variables only, never in your portal's files, a chat, a
+screenshot or a public repository.
 
 ## Optional: your own content filter
 
