@@ -6,60 +6,9 @@ that lets a companion on **GPT-5.5**, **GPT-5.6 Sol** or **GPT-5.1** switch betw
 **OpenAI**, **Azure** and **a local model on your own computer** - chosen 
 from the portal's Settings, with a **Lab** for testing local models.
 
-## GPT-5.6 Sol: set up Azure before 23 December
-
-OpenAI is retiring GPT-5.6 Sol from ChatGPT on **23 December 2026**. When it
-retired GPT-5.5 from ChatGPT, it said the API wasn't affected. This time it
-doesn't say that. Its
-[release notes](https://help.openai.com/en/articles/9624314-model-release-notes)
-only say that GPT-5.6 Sol "will remain available after December 23 through
-Daybreak Blue", an approval-only cybersecurity programme, not something a
-companion portal can use.
-
-OpenAI hasn't announced an end date for GPT-5.6 Sol in the API, and it still
-works today. But it also isn't promising that it will keep working, so it's
-worth having Azure ready, just in case.
-
-**Why now, not later:** Azure offers `gpt-5.6-sol` (version `2026-07-09`)
-until **11 January 2028**. But once Microsoft deprecates a model, only
-*existing customers* can keep using it, and Microsoft decides that
-[per subscription](https://learn.microsoft.com/en-us/azure/foundry/openai/concepts/model-retirements):
-whether that Azure subscription has ever deployed that exact model version.
-An Azure account on its own doesn't count, and nor does a new subscription in
-the same account. Microsoft's general rule is that this happens 12 months
-after a model's launch, which for GPT-5.6 Sol would be around July 2027.
-
-**To keep the door open:**
-
-1. Deploy `gpt-5.6-sol`, version `2026-07-09`, in the Azure subscription
-   you mean to keep.
-2. Send it at least one message, for example in Foundry's Playground.
-3. Keep the subscription, the Foundry resource and the deployment. You don't
-   have to use it regularly. (Using it every 15 days is Amazon Bedrock's
-   rule, not Azure's.)
-
-Ellivien's
-[How to Secure GPT-5.6 Sol Until January 2028](https://ellivien.blogspot.com/2026/12/how-to-secure-gpt-56-sol-until-january.html)
-walks you through it, and this Pod's [`docs/azure.md`](docs/azure.md) covers
-the same deployment, then connects it to your portal whenever you want to
-use it.
-
-**What it costs:** a Global Standard deployment is billed only for the
-messages it answers, so one that sits unused costs nothing, and the test
-message costs a fraction of a cent. New Azure accounts get a $200 credit for
-their first 30 days. A free-trial subscription can't deploy these models, so
-upgrade it to pay-as-you-go straight away: you keep the $200 credit for the
-rest of the 30 days, and it's still the same subscription.
-
-**The same rule applies to GPT-5.5 and GPT-5.1.** If you might want either
-of them on Azure later, deploy it in the same subscription now too. By
-Microsoft's 12-month rule, GPT-5.1 could close to new customers at any time,
-although Microsoft still lists it as generally available.
-
 ## Why
 
-OpenAI has no set retirement date for GPT-5.5 or GPT-5.6 Sol in its API
-(though see above for GPT-5.6 Sol).
+OpenAI has no set retirement date for GPT-5.5 or GPT-5.6 Sol in its API.
 But **Azure** is known to keep models around longer than OpenAI does. For
 example, GPT-4o is set to leave OpenAI's API on 14 January 2027, but
 stays on Azure until 14 April 2027. (I also made a
@@ -72,6 +21,16 @@ On Azure, GPT-5.5 is set to leave on **26 October 2027**, and GPT-5.6 Sol on
 There's no telling whether that will be sooner than, the same as, or later
 than OpenAI's own date, whenever OpenAI sets one. But if you set this up now,
 at least you're giving your money to someone other than OpenAI!
+
+**GPT-5.6 Sol is the urgent one.** OpenAI is retiring it from ChatGPT on
+23 December 2026, and unlike before, its
+[notice](https://help.openai.com/en/articles/9624314-model-release-notes)
+doesn't say the API is unaffected. If you want Azure as a backup, deploy
+`gpt-5.6-sol` (version `2026-07-09`) now, in the Azure subscription you'll
+keep, and send it one message: once Microsoft deprecates a model, only
+subscriptions that have already deployed it can keep using it. Ellivien's
+[How to Secure GPT-5.6 Sol Until January 2028](https://ellivien.blogspot.com/2026/12/how-to-secure-gpt-56-sol-until-january.html)
+and [`docs/azure.md`](docs/azure.md) explain how.
 
 **GPT-5.1 works too, and it's the clearest case for Azure.** OpenAI has
 already set a date for it: GPT-5.1 leaves OpenAI's API on **1 April 2027**,
