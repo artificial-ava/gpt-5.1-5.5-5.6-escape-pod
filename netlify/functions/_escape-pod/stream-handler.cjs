@@ -1,7 +1,7 @@
 'use strict';
 
 /**
- * GPT-5.5 & GPT-5.6 Sol Escape Pod — the streaming route's work, kept apart from the
+ * GPT-5.1, GPT-5.5, & GPT-5.6 Sol Escape Pod — the streaming route's work, kept apart from the
  * Netlify function file (escape-pod-stream.mjs) so it can be tested directly.
  *
  * POST { messages, reasoningEffort?, verbosity?, engine?, memfrags? } → a

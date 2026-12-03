@@ -1,4 +1,4 @@
-Cloudflare Worker route for the GPT-5.5 & GPT-5.6 Sol Escape Pod's saved settings
+Cloudflare Worker route for the GPT-5.1, GPT-5.5, & GPT-5.6 Sol Escape Pod's saved settings
 ==================================================================================
 
 Merge the block below into the existing Ellivien Worker's authenticated

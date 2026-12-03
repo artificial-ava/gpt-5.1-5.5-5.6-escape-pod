@@ -1,7 +1,7 @@
 'use strict';
 
 /**
- * GPT-5.5 & GPT-5.6 Sol Escape Pod — engine router.
+ * GPT-5.1, GPT-5.5, & GPT-5.6 Sol Escape Pod — engine router.
  *
  * Decides where a companion's message goes and builds the request for it.
  *

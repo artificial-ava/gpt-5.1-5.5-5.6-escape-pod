@@ -1,5 +1,5 @@
 /*
-   GPT-5.5 & GPT-5.6 Sol Escape Pod — the browser side.
+   GPT-5.1, GPT-5.5, & GPT-5.6 Sol Escape Pod — the browser side.
 
    Copy this file next to the portal's index.html. It adds, on its own:
      - an "Engine" block at the top of the sidebar's "Display & context"
@@ -2495,7 +2495,7 @@
     const lines = [
       `# Speed test: ${(thread && thread.title) || 'New conversation'}`,
       '',
-      `${thread && thread.lab ? 'Lab chat' : 'Chat'} · exported ${exportedAt.toLocaleString('en-US')} · GPT-5.5 & GPT-5.6 Sol Escape Pod ${VERSION}`,
+      `${thread && thread.lab ? 'Lab chat' : 'Chat'} · exported ${exportedAt.toLocaleString('en-US')} · GPT-5.1, GPT-5.5, & GPT-5.6 Sol Escape Pod ${VERSION}`,
       ''
     ];
     if (!timed.length) {

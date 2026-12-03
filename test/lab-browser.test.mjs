@@ -484,7 +484,7 @@ test('a reply where Azure refused a setting is listed in the export', () => {
     ]
   });
   assert.match(text, /## Settings Azure didn't accept\n\nThose replies used the model's own default instead\.\n\n- Reply 2: reasoning_effort/);
-  assert.match(text, /GPT-5\.5 & GPT-5\.6 Sol Escape Pod/);
+  assert.match(text, /GPT-5\.1, GPT-5\.5, & GPT-5\.6 Sol Escape Pod/);
 });
 
 // ── A fresh device restoring from the cloud ────────────────────────────────

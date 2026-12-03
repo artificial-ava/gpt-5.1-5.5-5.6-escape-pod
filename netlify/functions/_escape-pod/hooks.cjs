@@ -1,7 +1,7 @@
 'use strict';
 
 /**
- * GPT-5.5 & GPT-5.6 Sol Escape Pod — the place for other add-ons.
+ * GPT-5.1, GPT-5.5, & GPT-5.6 Sol Escape Pod — the place for other add-ons.
  *
  * Add-ons such as Ellivien MemFrags and Ellivien Three-Tier Context add
  * their context inside the portal's own openai-proxy. Messages sent through

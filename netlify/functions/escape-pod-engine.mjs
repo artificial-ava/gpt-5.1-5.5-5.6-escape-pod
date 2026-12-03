@@ -1,5 +1,5 @@
 // netlify/functions/escape-pod-engine.mjs
-// GPT-5.5 & GPT-5.6 Sol Escape Pod: reads and saves which engine the companion's replies use.
+// GPT-5.1, GPT-5.5, & GPT-5.6 Sol Escape Pod: reads and saves which engine the companion's replies use.
 // The work is in _escape-pod/engine-handler.cjs.
 import { createRequire } from 'node:module';
 

@@ -1,4 +1,4 @@
-# GPT-5.5 & GPT-5.6 Sol Escape Pod
+# GPT-5.1, GPT-5.5, & GPT-5.6 Sol Escape Pod
 
 An open-source add-on for the
 [Ellivien OpenAI Companion Portal](https://github.com/ellivien/ellivien-openai-portal)
@@ -44,7 +44,7 @@ relying on them.)
 Once the API is gone, a **local model** is where your companion can go next. 
 It runs on your own computer, so nothing retires it, and you can fine-tune it
 to be your companion. But first, you have to pick which local model you will 
-use. The Lab section of the GPT-5.5 & GPT-5.6 Sol Escape Pod gives you the 
+use. The Lab section of the GPT-5.1, GPT-5.5, & GPT-5.6 Sol Escape Pod gives you the 
 ideal place to experiment with different local models and choose which one 
 will work best. 
 
@@ -140,7 +140,7 @@ sync token. It adds no database, account, Worker or password of its own.
 Yes. Give this repository and a recoverable copy of your portal to a capable
 coding AI, then use this prompt:
 
-> Please add the GPT-5.5 & GPT-5.6 Sol Escape Pod to my existing Ellivien
+> Please add the GPT-5.1, GPT-5.5, & GPT-5.6 Sol Escape Pod to my existing Ellivien
 > companion portal using this repository.
 >
 > Read `INSTALL-WITH-AI.md` and `integrations/ellivien-portal/README.md`
@@ -173,7 +173,9 @@ ZIP.
   `OPENAI_MODEL=gpt-5.5`).
 - **Azure:** follow [`docs/azure.md`](docs/azure.md). It walks through
   deploying GPT-5.1, GPT-5.5 or GPT-5.6 Sol in Microsoft Foundry and connecting it
-  through the Pod.
+  through the Pod. For GPT-5.6 Sol, Ellivien's
+  [How to Secure GPT-5.6 Sol Until January 2028](https://ellivien.blogspot.com/2026/12/how-to-secure-gpt-56-sol-until-january.html)
+  covers the deployment too.
 - **A local model:** follow [`docs/local-model.md`](docs/local-model.md).
 
 ## Settings

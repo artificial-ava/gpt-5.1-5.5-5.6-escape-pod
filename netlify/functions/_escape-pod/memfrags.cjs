@@ -1,7 +1,7 @@
 'use strict';
 
 /**
- * GPT-5.5 & GPT-5.6 Sol Escape Pod — optional connector for Ellivien MemFrags
+ * GPT-5.1, GPT-5.5, & GPT-5.6 Sol Escape Pod — optional connector for Ellivien MemFrags
  * (github.com/ellivien/ellivien-memfrags).
  *
  * Only for portals that already have MemFrags. Nothing calls this unless

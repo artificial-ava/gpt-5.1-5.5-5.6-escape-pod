@@ -1,4 +1,4 @@
-GPT-5.5 & GPT-5.6 Sol Escape Pod: the edits to the portal's index.html
+GPT-5.1, GPT-5.5, & GPT-5.6 Sol Escape Pod: the edits to the portal's index.html
 ======================================================================
 
 Works with both versions of the Ellivien OpenAI Companion Portal: the basic

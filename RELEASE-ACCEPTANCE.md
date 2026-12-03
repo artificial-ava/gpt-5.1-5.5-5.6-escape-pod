@@ -1,6 +1,6 @@
 # Release acceptance test
 
-The GPT-5.5 & GPT-5.6 Sol Escape Pod isn't ready for a release just because
+The GPT-5.1, GPT-5.5, & GPT-5.6 Sol Escape Pod isn't ready for a release just because
 its tests pass. A release candidate must also pass a clean-room install and
 the owner's own checks on a live test site.
 

@@ -1,7 +1,7 @@
 'use strict';
 
 /**
- * GPT-5.5 & GPT-5.6 Sol Escape Pod — the "Check the local model" route
+ * GPT-5.1, GPT-5.5, & GPT-5.6 Sol Escape Pod — the "Check the local model" route
  * (escape-pod-local-check.mjs). GET → { ok, steps: [{ name, state, detail }],
  * models? }, state being ok, fail, wait or unknown. Signed-in only on
  * Password + KV portals, like the Pod's other routes.

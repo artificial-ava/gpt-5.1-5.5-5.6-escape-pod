@@ -1,7 +1,7 @@
 'use strict';
 
 /**
- * GPT-5.5 & GPT-5.6 Sol Escape Pod — the engine setting route (escape-pod-engine.mjs).
+ * GPT-5.1, GPT-5.5, & GPT-5.6 Sol Escape Pod — the engine setting route (escape-pod-engine.mjs).
  *
  * GET  → which engine is chosen, where that choice came from, whether it can
  *        be switched from Settings, and which engines are set up (with the

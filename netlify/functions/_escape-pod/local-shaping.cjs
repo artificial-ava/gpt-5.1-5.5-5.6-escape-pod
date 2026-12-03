@@ -1,7 +1,7 @@
 'use strict';
 
 /**
- * GPT-5.5 & GPT-5.6 Sol Escape Pod — shaping a request for a local model.
+ * GPT-5.1, GPT-5.5, & GPT-5.6 Sol Escape Pod — shaping a request for a local model.
  *
  * Used for the local engine only. Azure gets the messages
  * exactly as the portal sent them.

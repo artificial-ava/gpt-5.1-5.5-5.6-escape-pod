@@ -22,12 +22,13 @@ have already deployed that exact model version. Microsoft's general rule is
 that this happens 12 months after a model's launch (around July 2027 for
 GPT-5.6 Sol). So you can do steps 1 to 3 now, send one test message, and
 leave the rest of this guide until you need it. See
-[Keep it](#8-keep-it) at the end. Ellivien's
-[How to Secure GPT-5.6 Sol Until January 2028](https://ellivien.blogspot.com/2026/12/how-to-secure-gpt-56-sol-until-january.html)
-covers the same steps for GPT-5.6 Sol.
+[Keep it](#8-keep-it) at the end.
 
 This guide creates an Azure deployment of one of them and connects it to
-your portal through the Pod. Microsoft changes its screens from time to
+your portal through the Pod. For GPT-5.6 Sol, Ellivien has her own guide to
+deploying it:
+[How to Secure GPT-5.6 Sol Until January 2028](https://ellivien.blogspot.com/2026/12/how-to-secure-gpt-56-sol-until-january.html).
+Follow either one for the deployment, then steps 4 to 7 here to connect it. Microsoft changes its screens from time to
 time, so if a button has moved, look for the same words nearby.
 
 ## 1. An Azure account

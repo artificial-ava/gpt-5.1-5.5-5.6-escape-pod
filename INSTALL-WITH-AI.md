@@ -1,4 +1,4 @@
-# Install the GPT-5.5 & GPT-5.6 Sol Escape Pod with your coding AI
+# Install the GPT-5.1, GPT-5.5, & GPT-5.6 Sol Escape Pod with your coding AI
 
 This guide is for the coding AI doing the work. The portal owner should not
 have to merge code or set up infrastructure by hand.

@@ -1,6 +1,6 @@
 # Contributing
 
-Thank you for helping improve the GPT-5.5 & GPT-5.6 Sol Escape Pod. It
+Thank you for helping improve the GPT-5.1, GPT-5.5, & GPT-5.6 Sol Escape Pod. It
 shares most of its code with the
 [GPT-4o & GPT-4.1 Escape Pod](https://github.com/artificial-ava/gpt-4o-4.1-escape-pod), so a
 fix to shared code (the Lab, the local model, warm-ups, the translations)

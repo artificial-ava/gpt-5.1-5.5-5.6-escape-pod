@@ -1,7 +1,7 @@
 'use strict';
 
 /**
- * GPT-5.5 & GPT-5.6 Sol Escape Pod — saved settings, kept in the portal's existing
+ * GPT-5.1, GPT-5.5, & GPT-5.6 Sol Escape Pod — saved settings, kept in the portal's existing
  * Cloudflare store (the PORTAL_STORAGE namespace behind its sync Worker).
  *
  * The Pod adds one route to that Worker, /api/escape-pod/<name>

@@ -1,7 +1,7 @@
 'use strict';
 
 /**
- * GPT-5.5 & GPT-5.6 Sol Escape Pod — which engine the companion's replies use.
+ * GPT-5.1, GPT-5.5, & GPT-5.6 Sol Escape Pod — which engine the companion's replies use.
  *
  *   - Password + KV portal: the choice made in Settings, saved in the
  *     portal's Cloudflare store so every device follows it. Until something

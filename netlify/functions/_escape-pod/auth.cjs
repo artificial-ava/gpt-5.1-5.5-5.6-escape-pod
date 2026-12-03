@@ -1,7 +1,7 @@
 'use strict';
 
 /**
- * GPT-5.5 & GPT-5.6 Sol Escape Pod — sign-in check.
+ * GPT-5.1, GPT-5.5, & GPT-5.6 Sol Escape Pod — sign-in check.
  *
  * Works the same way as the Ellivien portal's Password + KV version: the
  * browser sends the signed token it got from auth-check as

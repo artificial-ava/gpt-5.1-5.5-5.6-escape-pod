@@ -1,7 +1,7 @@
 'use strict';
 
 /**
- * GPT-5.5 & GPT-5.6 Sol Escape Pod — streaming a reply to the browser.
+ * GPT-5.1, GPT-5.5, & GPT-5.6 Sol Escape Pod — streaming a reply to the browser.
  *
  * What the browser receives (Server-Sent Events):
  *   event: meta      { engine, route, deployment, model, settingsDropped? }
