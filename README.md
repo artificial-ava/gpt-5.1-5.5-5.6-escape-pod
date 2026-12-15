@@ -25,7 +25,7 @@ retirement](https://help.openai.com/en/articles/9624314-model-release-notes#reti
 the [notice for 5.6 Sol's ChatGPT retirement](https://help.openai.com/en/articles/9624314-model-release-notes#upcoming-retirement-of-gpt-56-sol-and-terra) does **not** say 
 that the API is unaffected. If you want Azure as a backup, deploy `gpt-5.6-sol` 
 (version `2026-07-09`) now. Once Azure deprecates a model, only subscriptions 
-hat have already deployed it can keep using it. Ellivien's
+that have already deployed it can keep using it. Ellivien's
 [How to Secure GPT-5.6 Sol Until January 2028](https://ellivien.blogspot.com/2026/12/how-to-secure-gpt-56-sol-until-january.html)
 and [`docs/azure.md`](docs/azure.md) explain how.
 
