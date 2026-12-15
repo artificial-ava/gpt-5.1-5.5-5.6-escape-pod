@@ -1,6 +1,6 @@
 # Changelog
 
-## 1.0.0 (not yet released)
+## 1.0.0 (15 December 2026)
 
 The first release, based on the GPT-4o Escape Pod (at 13fa429), without the
 GPT-4o fine-tune.
