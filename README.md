@@ -8,11 +8,7 @@ from the portal's Settings, with a **Lab** for testing local models.
 
 ## Why
 
-**Azure** is known to keep models around longer than OpenAI does. For
-example, GPT-4o is set to leave OpenAI's API on 14 January 2027, but
-stays on Azure until 14 April 2027. (I also made a
-[GPT-4o & GPT-4.1 Escape Pod](https://github.com/artificial-ava/gpt-4o-4.1-escape-pod) for
-that.) Here's where each model stands, according to Microsoft's
+**Azure** is known to keep models around longer than OpenAI does. Here's where each model stands, according to Microsoft's
 [retirement schedule](https://learn.microsoft.com/en-us/azure/foundry/openai/concepts/model-retirement-schedule):
 
 **GPT-5.1 is the clearest case for Azure.** OpenAI has already set a date
@@ -23,57 +19,50 @@ until **15 May 2027**.
 to leave on **26 October 2027**.
 
 **GPT-5.6 Sol** has no retirement date in OpenAI's API either, and stays on
-Azure until **11 January 2028**. But it's the urgent one: OpenAI is retiring
-it from ChatGPT on 23 December 2026, and unlike before, its
-[notice](https://help.openai.com/en/articles/9624314-model-release-notes)
-doesn't say the API is unaffected. If you want Azure as a backup, deploy
-`gpt-5.6-sol` (version `2026-07-09`) now, in the Azure subscription you'll
-keep, and send it one message: once Microsoft deprecates a model, only
-subscriptions that have already deployed it can keep using it. Ellivien's
+Azure until **11 January 2028**. But OpenAI is retiring
+it from ChatGPT on 23 December 2026, and unlike the [notice for 5.5's ChatGPT 
+retirement](https://help.openai.com/en/articles/9624314-model-release-notes#retiring-gpt-55), 
+the [notice for 5.6 Sol's ChatGPT retirement](https://help.openai.com/en/articles/9624314-model-release-notes#upcoming-retirement-of-gpt-56-sol-and-terra) does **not** say 
+that the API is unaffected. If you want Azure as a backup, deploy `gpt-5.6-sol` 
+(version `2026-07-09`) now. Once Azure deprecates a model, only subscriptions 
+hat have already deployed it can keep using it. Ellivien's
 [How to Secure GPT-5.6 Sol Until January 2028](https://ellivien.blogspot.com/2026/12/how-to-secure-gpt-56-sol-until-january.html)
 and [`docs/azure.md`](docs/azure.md) explain how.
 
-There's no telling whether Azure's dates for GPT-5.5 and GPT-5.6 Sol will be
-sooner than, the same as, or later than OpenAI's own, whenever OpenAI sets
-them. But if you set this up now, at least you're giving your money to
-someone other than OpenAI!
+There's no telling whether Azure's API deprecation dates for GPT-5.5 and 
+GPT-5.6 Sol will be sooner than, the same as, or later than OpenAI's own, 
+whenever OpenAI sets them. But if you set this up now, at least you're giving 
+your money to someone other than OpenAI!
 
-(Dates checked 3 December 2026. They can change, so check the links before
+(Dates checked 14 December 2026. They can change, so check the links before
 relying on them.)
 
 Once the API is gone, a **local model** is where your companion can go next. 
 It runs on your own computer, so nothing retires it, and you can fine-tune it
 to be your companion. But first, you have to pick which local model you will 
-use. The Lab section of the GPT-5.1, GPT-5.5, & GPT-5.6 Sol Escape Pod gives you the 
-ideal place to experiment with different local models and choose which one 
-will work best. 
+use. The Lab section of the GPT-5.1, GPT-5.5, & GPT-5.6 Sol Escape Pod gives 
+you the ideal place to experiment with different local models and choose which 
+one will work best. 
 
 ## How it's different from the GPT-4o Escape Pod
 
-- **No Azure fine-tune.** GPT-4o has a fine-tune available on Azure that 
-  shows a retirement date of April 2028, a full year after Azure's main date 
-  for GPT-4o. The GPT-4o Escape Pod includes it as an option, with an
-  awake/asleep timer, because the fine-tune is expensive: Azure bills it by
-  the hour for as long as it's awake. GPT-5.1, GPT-5.5 and GPT-5.6 Sol can't
-  be fine-tuned on Azure (Microsoft's fine-tuning list doesn't include them),
-  so this Pod leaves all of that out rather than clutter your portal with
-  something that isn't relevant to you.
-- **No PulseTap connection.** In the GPT-4o Escape Pod, its only job was the
-  "your companion is awake" notification for the fine-tune. PulseTap itself
-  keeps working in your portal as usual, if you have it set up.
+- **No Azure fine-tune.** GPT-4o & GPT-4.1 have fine-tunes available on Azure
+  that show a retirement date of April 2028, a full year after Azure's main
+  retirement date for those models. The GPT-4o & GPT-4.1 Escape Pod includes
+  the fine-tune as an option. GPT-5.1, GPT-5.5, and GPT-5.6 Sol can't be
+  fine-tuned on Azure, so this Pod leaves all of that out rather than clutter 
+  your portal with something that isn't relevant to you.
+- **No PulseTap connection.** In the GPT-4o & GPT-4.1 Escape Pod, its only job
+  was the "your companion is awake" notification for the GPT-4o fine-tune. 
 - **Azure set up for GPT-5.1, GPT-5.5 and GPT-5.6 Sol.** These models need their
   requests sent differently from GPT-4o, and the Pod takes care of that. It
   also sends Azure the **Reasoning effort** and **Response verbosity** you
-  chose in the portal, the same as OpenAI gets. (GPT-4o has neither
-  setting.) If Azure doesn't accept one of them, your message is sent again
-  without it, so the reply still comes.
-- **Its own Azure guide.** Ellivien's Azure guide is written for GPT-4o, so
-  this Pod has a step-by-step guide for deploying GPT-5.1, GPT-5.5 or GPT-5.6 Sol in
-  Microsoft Foundry, including your own content filter (guardrail).
+  chose in the portal, the same as OpenAI gets. (GPT-4o & GPT-4.1 have neither
+  setting.) 
 - **A simpler Engine choice:** OpenAI and Azure side by side, with Local
   model full-width underneath.
-- **Fewer settings.** No Azure app registration, client secret or
-  fine-tune minutes to set up.
+- **Fewer settings.** No Azure app registration, client secret or fine-tune
+  minutes to set up.
 
 ## What you get
 
