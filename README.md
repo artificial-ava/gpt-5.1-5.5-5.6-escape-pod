@@ -13,7 +13,7 @@ from the portal's Settings, with a **Lab** for testing local models.
 
 **GPT-5.1 is the clearest case for Azure.** OpenAI has already set a date
 for it: GPT-5.1 leaves OpenAI's API on **1 April 2027**, but stays on Azure
-until **15 May 2027**.
+until **13 July 2027**.
 
 **GPT-5.5** has no retirement date in OpenAI's API yet. On Azure, it's set
 to leave on **26 October 2027**.

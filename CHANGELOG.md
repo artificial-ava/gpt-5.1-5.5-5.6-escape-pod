@@ -49,7 +49,7 @@ GPT-4o fine-tune.
   chats instead.
 - **GPT-5.1 too:** the README and Azure guide cover deploying GPT-5.1
   (version 2025-11-13), whose dates make the clearest case for Azure
-  (OpenAI's API until 1 April 2027, Azure until 15 May 2027). No code
+  (OpenAI's API until 1 April 2027, Azure until 13 July 2027). No code
   change: the portal already knows its reasoning levels.
 - **GPT-5.6 Sol and Azure's "existing customer" rule:** the README explains
   OpenAI's 23 December 2026 ChatGPT retirement of GPT-5.6 Sol, whose notice

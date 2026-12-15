@@ -9,10 +9,10 @@ lists them as:
 | --- | --- | --- |
 | `gpt-5.5` | 2026-04-24 | 26 October 2027 |
 | `gpt-5.6-sol` | 2026-07-09 | 11 January 2028 |
-| `gpt-5.1` | 2025-11-13 | 15 May 2027 |
+| `gpt-5.1` | 2025-11-13 | 13 July 2027 |
 
 GPT-5.1 already has a date on OpenAI too: it leaves OpenAI's API on
-1 April 2027, so Azure keeps it about six weeks longer.
+1 April 2027, so Azure keeps it about three and a half months longer.
 
 (Checked 3 December 2026. Check the page again before you rely on a date.)
 
