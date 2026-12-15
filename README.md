@@ -109,7 +109,8 @@ will work best.
   with a MemFrags switch in the Lab.
 
 This is fully compatible with the Ellivien OpenAI Companion Portal, in both
-its basic and Password + KV Sync versions. It is not affiliated with or
+its basic and Password + KV Sync versions, with or without Ellivien Voice
+Mode. It is not affiliated with or
 endorsed by OpenAI or Microsoft.
 
 ## Compatibility
@@ -131,6 +132,13 @@ the portal already uses `gpt-5.6-sol` unless you set `OPENAI_MODEL`.
 first. It fixes a bug where a brand-new device made a blank chat before
 trying to restore your chats from the cloud, so they never came back by
 themselves.
+
+**With Ellivien Voice Mode:** tested with
+[Ellivien Voice Mode](https://github.com/ellivien/ellivien-voice-mode) at
+commit `849694d`, installed the usual way (with `sendPortalTurn()`). Spoken
+turns go through the Pod's engine like typed ones, replies keep their
+read-aloud button, and closing voice mode stops a reply that's still being
+written. Without Voice Mode, nothing changes.
 
 It reuses the portal's existing Netlify site, sign-in, Cloudflare Worker and
 sync token. It adds no database, account, Worker or password of its own.
@@ -159,6 +167,14 @@ ZIP.
 - **[Ellivien MemFrags](https://github.com/ellivien/ellivien-memfrags):** see
   [`integrations/memfrags/README.md`](integrations/memfrags/README.md) to
   connect it.
+- **[Ellivien Voice Mode](https://github.com/ellivien/ellivien-voice-mode):**
+  if your portal has it, there's nothing extra to install. The Pod's install
+  edits have a "with Voice Mode" version, and the install script picks the
+  one that fits. See
+  [`integrations/voice-mode/README.md`](integrations/voice-mode/README.md).
+  Voice mode speaks once the whole reply is in, and these models think
+  before they write, so expect a pause before your companion talks,
+  longer at high reasoning effort.
 - **Ellivien Three-Tier Context** isn't connected to the Pod's engines yet.
   If you use it, keep it on OpenAI with "All at once", where it works as
   before.
