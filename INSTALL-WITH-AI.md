@@ -38,7 +38,8 @@ Escape Pod–specific secret.
    their "with Voice Mode" version.
 3. Explain to the owner which files you'll add or change and what each
    engine will need from them (keys, an Azure resource, a computer for the
-   local model). If the portal already has the GPT-4o Escape Pod, this Pod
+   local model). If the owner has already told you to go ahead, say this in
+   a few lines and carry on; list every change in your report afterwards. If the portal already has the GPT-4o Escape Pod, this Pod
    replaces its files; the nine `index.html` edits and the Worker route stay
    as they are.
 4. Make a recoverable backup, branch or copy.
@@ -55,8 +56,12 @@ test, an issue or a ZIP. Use made-up values.
 
 Follow `integrations/ellivien-portal/README.md`:
 
+Do steps 1 to 3 for both pages: the basic portal and its
+`Password + KV Sync - Activate Later/` folder.
+
 1. Copy the server files into the portal's `netlify/functions/`.
-2. Copy `src/browser/escape-pod.js` next to `index.html`.
+2. Copy `src/browser/escape-pod.js` next to `index.html`, with the Pod's
+   `LICENSE` and `NOTICE` as `ESCAPE-POD-LICENSE` and `ESCAPE-POD-NOTICE`.
 3. Apply the nine `index.html` edits with `scripts/apply-index-edits.mjs`. If
    any "find" text doesn't match, stop and tell the owner: the page has
    changed since the Pod was written. Don't force it.
@@ -109,4 +114,5 @@ considered a budget alert (`docs/azure.md` covers both).
 
 ## Attribution
 
-Keep `LICENSE` and `NOTICE` with any copied files.
+Keep the Pod's `LICENSE` and `NOTICE` with any copied files. In a portal,
+which has its own, copy them as `ESCAPE-POD-LICENSE` and `ESCAPE-POD-NOTICE`.

@@ -8,8 +8,9 @@ Works with both versions of the
 [Ellivien OpenAI Companion Portal](https://github.com/ellivien/ellivien-openai-portal),
 tested at release v0.1.3 (commit `f850e82`) and at its current version
 (25 December 2026, commit `048f8cb`): the basic `index.html`, and
-`Password + KV Sync - Activate Later/`. Use whichever one the portal is built
-from. Both work with or without
+`Password + KV Sync - Activate Later/`. Install into **both**: that folder
+replaces the basic portal when it's activated, and Ellivien's own tests check
+both pages. Both work with or without
 [Ellivien Voice Mode](https://github.com/ellivien/ellivien-voice-mode)
 (tested at commit `849694d`).
 
@@ -30,6 +31,9 @@ and functions with these, and delete its three fine-tune functions
 minute-by-minute check stops. The `index.html` edits and the Worker route
 stay as they are.
 
+Do the same in `Password + KV Sync - Activate Later/netlify/functions/`, which
+has its own copy of the portal's functions.
+
 Don't change or replace any of the portal's own functions. The Pod reads the
 portal's `openai-model-config.js` to build OpenAI requests exactly the way the
 portal does (and to work out the reasoning effort and verbosity Azure is
@@ -37,21 +41,29 @@ sent), so it must be one folder up from `_escape-pod/`.
 
 ## 2. Copy the browser file
 
-Copy `src/browser/escape-pod.js` into the portal next to `index.html`, so the
-site serves it at `/escape-pod.js`.
+Copy `src/browser/escape-pod.js` into the portal next to each `index.html`
+(the basic one and the one in `Password + KV Sync - Activate Later/`), so the
+site serves it at `/escape-pod.js` whichever is deployed.
+
+Copy the Pod's `LICENSE` and `NOTICE` next to each one too, renamed
+`ESCAPE-POD-LICENSE` and `ESCAPE-POD-NOTICE`: the portal has its own `LICENSE`
+and `NOTICE`, which stay as they are.
 
 ## 3. Make the nine edits to `index.html`
 
 [`index-html-edits.txt`](index-html-edits.txt) lists them, each as an exact
-"find" and "replace with". Every new line checks that the Pod loaded, so the
-page still works without it. With Voice Mode, the reply code is in
+"find" and "replace with". Edit 1 hands every reply to the Pod, so the page
+needs `escape-pod.js` beside it: without that file, chat stops working.
+Edits 2 to 9 check that the Pod loaded, and do nothing without it. With Voice Mode, the reply code is in
 `sendPortalTurn()` rather than `sendMessage()`, and Edits 1 and 2 have a
 "with Voice Mode" version for it. Ellivien's current portal has its own
 version of Edits 1 and 2 too ("current portal"). The script picks the one
-that matches. To apply them all at once:
+that matches. To apply them all at once, on both pages (run from the Pod's
+folder):
 
 ```bash
-node scripts/apply-index-edits.mjs path/to/portal/index.html   # run from the Pod's folder
+node scripts/apply-index-edits.mjs path/to/portal/index.html
+node scripts/apply-index-edits.mjs "path/to/portal/Password + KV Sync - Activate Later/index.html"
 ```
 
 It changes the file only if every edit's "find" text matches exactly once
@@ -61,28 +73,30 @@ compare by hand rather than forcing it.
 
 ### Ellivien's own tests and release zip
 
-Two things in her portal look for the page exactly as she wrote it. Neither
-affects how the portal runs.
+Two things in her portal look for the page exactly as she wrote it.
 
-- **One of her tests** checks for the reply line that Edit 1 replaces, so it
-  fails after the edits. That's expected. In her `verify-portal.test.mjs`,
-  in the test "both interfaces expose and send the two independent
-  controls", change this one line:
+- **One of her tests** checks both pages for the reply line that Edit 1
+  replaces, so it fails after the edits. That's expected. In her
+  `verify-portal.test.mjs`, in the test "both interfaces expose and send the
+  two independent controls", change this one line:
 
   ```js
   assert.match(html, /data\.message \|\| data\.choices\?\.\[0\]\?\.message\?\.content/);
   ```
 
-  to:
+  to this, which accepts her reply line or the Pod's, so it passes whether
+  or not a page has the Pod:
 
   ```js
-  assert.match(html, /window\.EscapePod\.getReply/);
+  assert.match(html, /data\.message \|\| data\.choices\?\.\[0\]\?\.message\?\.content|window\.EscapePod\.getReply/);
   ```
 
 - **Her release packager** (`scripts/release-files.cjs`) lists the files that
-  go into a release zip of the portal. Only if the owner builds one, add
-  `escape-pod.js` (and any Pod notice files copied in) to its `included`
-  list. Deploying a folder to Netlify doesn't use it.
+  go into a release zip of the portal. Always add `escape-pod.js`,
+  `ESCAPE-POD-LICENSE` and `ESCAPE-POD-NOTICE` to its `included` list. Her
+  GitHub setup builds a zip on every push and publishes one for each version
+  tag, and a portal built from a zip without `escape-pod.js` can't chat
+  (Edit 1 needs it). Deploying a folder to Netlify doesn't use the packager.
 
 ## 4. Merge the Worker route (Password + KV Sync version)
 
@@ -126,11 +140,6 @@ on a local copy or an owner-approved preview:
 5. A failed reply shows a sentence saying what happened.
 6. In the Lab, a new chat appears only in the Lab's list, and the main list
    is unchanged when you go back.
-7. In the current portal: with **Use Flex processing** ticked, an OpenAI
-   message is answered as before (OpenAI's usage page shows it as Flex). If
-   Flex is busy, Ellivien's "Flex is busy" box appears and nothing retries by
-   itself. With `AZURE_OPENAI_FLEX=on` and Azure chosen, **Flex on Azure**
-   appears under the engine buttons.
 7. With speed test mode on (in the Lab), a small line under each reply shows
    its times, and it's still there after reloading the page.
 8. Password + KV Sync version: choosing an engine, then reloading on another
@@ -140,5 +149,10 @@ on a local copy or an owner-approved preview:
 10. With Voice Mode: a spoken message is answered by the chosen engine, the
     reply has its read-aloud button, and closing voice mode while it's
     being written stops it.
+11. In the current portal: with **Use Flex processing** ticked, an OpenAI
+    message is answered as before (OpenAI's usage page shows it as Flex). If
+    Flex is busy, Ellivien's "Flex is busy" box appears and nothing retries
+    by itself. With `AZURE_OPENAI_FLEX=on` and Azure chosen, **Flex on
+    Azure** appears under the engine buttons.
 
 The Worker route has its own checks at the end of its file.
