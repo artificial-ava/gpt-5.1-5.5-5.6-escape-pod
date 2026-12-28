@@ -79,7 +79,9 @@ Optional:
   `integrations/voice-mode/README.md`. Voice Mode is wired differently in
   each portal: if the script stops at Edit 1 or 2, make those two by hand as
   that page describes, run the script with `--skip=1,2` for the rest, and
-  tell the owner which you did by hand.
+  tell the owner which you did by hand. If the script says Voice Mode's glue
+  would delete a cancelled turn's recording, make the one-line change it
+  shows.
 - **Azure:** walk the owner through `docs/azure.md` in their own Azure
   account. Make sure `OPENAI_MODEL` names the same model as their Azure
   deployment (`gpt-5.1`, `gpt-5.5` or `gpt-5.6-sol`), since it decides the reasoning
