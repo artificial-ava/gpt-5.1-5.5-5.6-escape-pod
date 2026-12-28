@@ -111,7 +111,7 @@ endorsed by OpenAI or Microsoft.
 The Pod is built for the
 [Ellivien OpenAI Companion Portal](https://github.com/ellivien/ellivien-openai-portal)
 and was tested against its release **v0.1.3** (commit `f850e82`) and her
-**Flex update of 25 December 2026** (commit `048f8cb`), in both the basic
+**current version, from 25 December 2026** (commit `048f8cb`), in both the basic
 `index.html` and the **Password + KV Sync** version. Both use `gpt-5.6-sol`
 unless you set `OPENAI_MODEL`. The install script recognises which one your
 page is.
@@ -135,7 +135,7 @@ turns go through the Pod's engine like typed ones, replies keep their
 read-aloud button, and closing voice mode stops a reply that's still being
 written. Without Voice Mode, nothing changes.
 
-**Updating your portal to Ellivien's Flex update?** Update the portal first
+**Updating your portal to Ellivien's current version?** Update the portal first
 (her README's "Updating a matching starter" says how), then put the Pod back
 in: copy `escape-pod.js` again and run the install script on the new
 `index.html`. The Pod's server files don't change.
@@ -202,13 +202,13 @@ too, as a preview. It's always off unless you choose it, and a message is
 never quietly sent at full price instead.
 
 - **OpenAI:** tick Ellivien's **Use Flex processing** (in Display & context;
-  her portal shows it only for `gpt-5.6-sol`, from her Flex update on). The
+  her current portal shows it only for `gpt-5.6-sol`). The
   Pod uses it for every OpenAI reply, All at once and As it's written, and in
   the Lab.
 - **Azure:** your deployment must be **GPT-5.6 Sol on Global Standard**.
   Add `AZURE_OPENAI_FLEX=on` in Netlify, then turn **Flex on Azure** on under
   the Pod's engine buttons (it shows while Azure answers). It needs
-  Ellivien's Flex update, whose "Flex is busy" box it shares. See
+  Ellivien's current portal, whose "Flex is busy" box it shares. See
   [`docs/azure.md`](docs/azure.md#optional-flex-processing-half-price).
 
 Each choice only ever affects its own engine: ticking Ellivien's box never

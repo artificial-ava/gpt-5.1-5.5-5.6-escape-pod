@@ -17,20 +17,20 @@ processing), as well as with v0.1.3.
   until chosen and saved per device. Each Flex choice affects only its own
   engine. A Flex message gets one try at the main deployment, never the
   backup by itself.
-- **Edits 1 and 2 have a "portal with Flex" version** (one for both the
+- **Edits 1 and 2 have a "current portal" version** (one for both the
   basic and Password + KV pages), which the install script picks by itself.
-  Pages from before her update use the other versions, exactly as before.
+  Pages from before 25 December 2026 use the other versions, as before.
 
 ### Changed
 
 - **A Flex choice is never sent at full price instead.** If Flex can't be
-  used (a model without it, a portal from before her update, a deployment
+  used (a model without it, a portal from before 25 December 2026, a deployment
   that isn't Global Standard, or `AZURE_OPENAI_FLEX` taken away), the
   message is refused with a sentence saying why, and nothing is charged.
 - **A Flex reply that stops without finishing** (Netlify's time limit, a
   lost connection) says you may still be charged and to check usage before
   resending, instead of "try again". Failures the Pod can't explain use
-  Ellivien's own wording on a portal with Flex.
+  Ellivien's own wording on her current portal.
 - **A reply that arrives after you've opened another chat** is saved to its
   own chat but no longer drawn in the one you're looking at, as on her page.
 - **Only who said it and what was said go to the engine.** Saved messages
@@ -43,7 +43,7 @@ processing), as well as with v0.1.3.
   one-line test update needed after Edit 1, and the Pod's files for her
   release packager.
 - The tests now include her `sendMessage()` and `openai-model-config.js`
-  from her Flex update (commit `048f8cb`), alongside the earlier ones.
+  from her current version (commit `048f8cb`), alongside the earlier ones.
 
 ## 1.0.0 (15 December 2026)
 

@@ -222,8 +222,8 @@ for the current list of models before you start.
 
 1. In Netlify, add `AZURE_OPENAI_FLEX` with the value `on`, and redeploy.
 2. In the portal, with Azure chosen, turn **Flex on Azure** on under the
-   engine buttons. (It needs Ellivien's portal from her Flex update of
-   25 December 2026 or later.) Each device chooses for itself.
+   engine buttons. (It needs Ellivien's current portal, from
+   25 December 2026 on.) Each device chooses for itself.
 3. Send a message. If Azure turns Flex down for your deployment, the portal
    says so and nothing is charged: check the deployment is Global Standard,
    or turn Flex on Azure off.
