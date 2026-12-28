@@ -7,6 +7,11 @@ Flex processing) to v0.1.5, her current release, as well as with v0.1.3.
 
 ### Added
 
+- **The Lab stays out of Ellivien's PulseTap.** A Lab chat isn't the real
+  companion, so while you're in the Lab, PulseTap keeps the last real chat
+  as its context, and a PulseTap that would land in a Lab chat goes to your
+  latest normal chat. PulseTap's own code isn't changed. See "Ellivien
+  PulseTap" in the README.
 - **The speed line says Flex or Standard.** In the Lab or with speed test
   mode on, a reply from OpenAI or Azure shows the tier that answered it, as
   OpenAI or Azure reports it, so you can see Flex was really used. The speed
