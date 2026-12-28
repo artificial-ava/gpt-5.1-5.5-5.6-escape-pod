@@ -72,9 +72,10 @@ On the test site:
     the newest. (Needs Ellivien's portal v0.1.3 or later.)
 14. **With Voice Mode installed:** a spoken turn is answered by the chosen
     engine (try Azure or the local model), the reply has its read-aloud
-    button, closing voice mode mid-reply stops it with no half reply left,
-    and a signed-out voice turn shows the password screen. On a portal
-    without Voice Mode, typed messages work exactly as before.
+    button, closing voice mode mid-reply stops it with no half reply left, and
+    a signed-out voice turn says to reload and sign in again, as a typed
+    message does (or shows the password screen, if the wiring has one). On a
+    portal without Voice Mode, typed messages work exactly as before.
 15. **Flex (Ellivien's current portal, `gpt-5.6-sol`):** with
     **Use Flex processing** ticked, OpenAI replies (All at once and As it's
     written) show as Flex on OpenAI's usage page; unticked, as Standard.
