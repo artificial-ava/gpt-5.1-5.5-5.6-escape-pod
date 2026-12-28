@@ -237,13 +237,24 @@ function publicStatus(env = process.env) {
 
 // ── Building a request ─────────────────────────────────────────────────────
 
+// Saved messages can carry the portal's own notes: Ellivien's Password + KV
+// page adds a timestamp, and the Lab adds speed-test and setup notes. Models
+// take only who said it and what was said (OpenAI refuses anything else), so
+// every request gets a copy with just role and content. The saved chat keeps
+// its notes.
+function providerMessages(messages) {
+  return messages.map((message) =>
+    message && typeof message === 'object' ? { role: message.role, content: message.content } : message
+  );
+}
+
 // The portal sends [{ role, content }, …]. Returns the local model's Chat
 // Completions body (Azure's is azureBody, below).
 function chatBody(messages, env = process.env) {
   if (!Array.isArray(messages)) {
     throw new EngineError('invalid_messages', 'messages must be an array', 400);
   }
-  return { messages, max_tokens: maxOutputTokens(env) };
+  return { messages: providerMessages(messages), max_tokens: maxOutputTokens(env) };
 }
 
 // The request for one message. OpenAI's is built by the portal's own
@@ -265,6 +276,7 @@ function requestBody(target, payload = {}, env = process.env, deps = {}) {
   if (!Array.isArray(payload.messages)) {
     throw new EngineError('invalid_messages', 'messages must be an array', 400);
   }
+  payload = { ...payload, messages: providerMessages(payload.messages) };
   const useFlex = flexChoice(payload, 'useFlex');
   const azureFlex = flexChoice(payload, 'azureFlex');
   if (target.engine === 'azure') {
@@ -623,6 +635,7 @@ module.exports = {
   azureBackupConfig,
   localConfig,
   maxOutputTokens,
+  providerMessages,
   azureFlexEnabled,
   isFlexBody,
   publicStatus,
