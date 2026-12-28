@@ -1899,7 +1899,7 @@
   // queuePulseTapContextSync (named in PulseTap's guide) and
   // addPulseTapMessageToCurrentThread(pulseTap), which adds a PulseTap to the
   // chat pulseTap.threadId names (PulseTap's guide leaves that one to each
-  // install, so the README's PulseTap note asks for this name). If a
+  // install, so integrations/pulsetap/README.md asks for this name). If a
   // portal names them differently, nothing changes.
   function threadById(id) {
     try {

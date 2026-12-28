@@ -55,7 +55,8 @@ one will work best.
 - **No "awake" notification.** In the GPT-4o & GPT-4.1 Escape Pod, PulseTap
   also sends a "your companion is awake" notification for the GPT-4o
   fine-tune. With no fine-tune here, there's nothing to announce. The Pod
-  still keeps the Lab out of PulseTap (see "Ellivien PulseTap" below).
+  still keeps the Lab out of PulseTap (see
+  [`integrations/pulsetap/README.md`](integrations/pulsetap/README.md)).
 - **Azure set up for GPT-5.1, GPT-5.5 and GPT-5.6 Sol.** These models need their
   requests sent differently from GPT-4o, and the Pod takes care of that. It
   also sends Azure the **Reasoning effort** and **Response verbosity** you
@@ -138,6 +139,12 @@ turns go through the Pod's engine like typed ones, replies keep their
 read-aloud button, and closing voice mode stops a reply that's still being
 written. Without Voice Mode, nothing changes.
 
+**With Ellivien PulseTap:** tested with
+[Ellivien PulseTap](https://github.com/ellivien/ellivien-pulsetap) at commit
+`1439a29` on the current portal (v0.1.5), alongside MemFrags and Voice Mode.
+Lab chats stay out of PulseTap, and replies in a chat with a PulseTap in it
+work as usual. Without PulseTap, nothing changes.
+
 **Updating your portal to Ellivien's current version?** Update the portal first
 (her README's "Updating a matching starter" says how), then put the Pod back
 in: copy `escape-pod.js` again and run the install script on both new
@@ -181,28 +188,12 @@ ZIP.
 - **Ellivien Three-Tier Context** isn't connected to the Pod's engines yet.
   If you use it, keep it on OpenAI with "All at once", where it works as
   before.
-- **Ellivien PulseTap** keeps working in your portal as usual. Its proactive
-  messages use PulseTap's own OpenAI model (`PULSETAP_MODEL`), never the
-  Pod's engines. **The Lab stays out of it:** a Lab chat has its own prompt
-  and engine, so it isn't really your companion. While you're in the Lab,
-  PulseTap keeps the last real chat it saw, and a PulseTap that would land
-  in a Lab chat goes to your most recently used normal chat instead (with
-  no normal chat at all, it isn't added: open one, then add it from
-  PulseTap's inbox). PulseTap's own code isn't changed. The Pod steps in
-  front of two of its steps in the page, by name, and only in the Lab:
-  - `queuePulseTapContextSync()`, the name PulseTap's guide gives the step
-    that saves the recent chat.
-  - `addPulseTapMessageToCurrentThread(pulseTap)`, the step that adds a
-    PulseTap from the inbox to a chat. **PulseTap's guide leaves this one to
-    each install, so when installing PulseTap, use this name:** a global
-    function (not inside a module) that adds the PulseTap to the chat named
-    by `pulseTap.threadId`, or to the open chat when that chat doesn't
-    exist. If an install names them differently, nothing breaks, but the
-    Lab isn't kept out of that step.
-
-  One side effect: chatting in the Lab doesn't count as chatting for
-  PulseTap, so it may reach out while you're testing. Its message still
-  goes to a normal chat.
+- **[Ellivien PulseTap](https://github.com/ellivien/ellivien-pulsetap):**
+  works with the Pod, with nothing extra to install. It keeps using its own
+  OpenAI model, and the Pod keeps Lab chats out of it: a Lab test never
+  shapes a PulseTap, and a PulseTap never lands in a Lab chat. One name
+  matters when installing PulseTap; see
+  [`integrations/pulsetap/README.md`](integrations/pulsetap/README.md).
 
 ## Setting up the engines
 

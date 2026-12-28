@@ -84,8 +84,8 @@ Optional:
   shows.
 - **PulseTap:** nothing to install. To keep Lab chats out of PulseTap, the
   portal's function that adds a PulseTap to a chat must be named
-  `addPulseTapMessageToCurrentThread`; see "Ellivien PulseTap" in the
-  README.
+  `addPulseTapMessageToCurrentThread`; see
+  `integrations/pulsetap/README.md`.
 - **Azure:** walk the owner through `docs/azure.md` in their own Azure
   account. Make sure `OPENAI_MODEL` names the same model as their Azure
   deployment (`gpt-5.1`, `gpt-5.5` or `gpt-5.6-sol`), since it decides the reasoning
