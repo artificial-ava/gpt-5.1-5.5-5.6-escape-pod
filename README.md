@@ -96,6 +96,10 @@ one will work best.
   language you chose in Ellivien's settings, in all 13 of its languages.
 - **MemFrags, if you have them:** your memory fragments reach every engine,
   with a MemFrags switch in the Lab.
+- **Flex processing, at half price,** on OpenAI and Azure for GPT-5.6 Sol:
+  Ellivien's own "Use Flex processing" works with every Pod route, and
+  **Flex on Azure** does the same for your Azure deployment. See
+  [Flex processing](#flex-processing).
 
 This is fully compatible with the Ellivien OpenAI Companion Portal, in both
 its basic and Password + KV Sync versions, with or without Ellivien Voice
@@ -106,9 +110,11 @@ endorsed by OpenAI or Microsoft.
 
 The Pod is built for the
 [Ellivien OpenAI Companion Portal](https://github.com/ellivien/ellivien-openai-portal)
-and was tested against its latest release, **v0.1.3** (commit `f850e82`), in both the
-basic `index.html` and the **Password + KV Sync** version. That version of
-the portal already uses `gpt-5.6-sol` unless you set `OPENAI_MODEL`.
+and was tested against its release **v0.1.3** (commit `f850e82`) and her
+**Flex update of 25 December 2026** (commit `048f8cb`), in both the basic
+`index.html` and the **Password + KV Sync** version. Both use `gpt-5.6-sol`
+unless you set `OPENAI_MODEL`. The install script recognises which one your
+page is.
 
 | | Basic version | Password + KV Sync version |
 | --- | --- | --- |
@@ -128,6 +134,11 @@ commit `849694d`, installed the usual way (with `sendPortalTurn()`). Spoken
 turns go through the Pod's engine like typed ones, replies keep their
 read-aloud button, and closing voice mode stops a reply that's still being
 written. Without Voice Mode, nothing changes.
+
+**Updating your portal to Ellivien's Flex update?** Update the portal first
+(her README's "Updating a matching starter" says how), then put the Pod back
+in: copy `escape-pod.js` again and run the install script on the new
+`index.html`. The Pod's server files don't change.
 
 It reuses the portal's existing Netlify site, sign-in, Cloudflare Worker and
 sync token. It adds no database, account, Worker or password of its own.
@@ -183,6 +194,48 @@ ZIP.
   covers the deployment too.
 - **A local model:** follow [`docs/local-model.md`](docs/local-model.md).
 
+## Flex processing
+
+Flex is OpenAI's half-price way to run GPT-5.6 Sol: replies can be slower,
+and Flex is sometimes too busy to answer at all. Microsoft offers it on Azure
+too, as a preview. It's always off unless you choose it, and a message is
+never quietly sent at full price instead.
+
+- **OpenAI:** tick Ellivien's **Use Flex processing** (in Display & context;
+  her portal shows it only for `gpt-5.6-sol`, from her Flex update on). The
+  Pod uses it for every OpenAI reply, All at once and As it's written, and in
+  the Lab.
+- **Azure:** your deployment must be **GPT-5.6 Sol on Global Standard**.
+  Add `AZURE_OPENAI_FLEX=on` in Netlify, then turn **Flex on Azure** on under
+  the Pod's engine buttons (it shows while Azure answers). It needs
+  Ellivien's Flex update, whose "Flex is busy" box it shares. See
+  [`docs/azure.md`](docs/azure.md#optional-flex-processing-half-price).
+
+Each choice only ever affects its own engine: ticking Ellivien's box never
+changes what Azure charges, and Flex on Azure never changes OpenAI. Both are
+saved on each device separately, as hers is.
+
+**When Flex is busy,** nothing is charged, and nothing retries by itself.
+Ellivien's box asks what to do: **Retry Flex** (after the wait OpenAI or
+Azure suggests), **Use Standard once at full price** (for that one message;
+the next one is Flex again), or **Cancel**. You're offered up to three
+retries.
+
+**Worth knowing:**
+
+- **Replies still stop at Netlify's 60-second limit,** and Flex is slower,
+  so long replies are more likely to run out of time. If a Flex reply stops
+  without finishing, the Pod says you may still be charged for it: check your
+  usage before sending it again.
+- **If Flex can't be used** (a model without it, a deployment that isn't
+  Global Standard, or `AZURE_OPENAI_FLEX` taken away), the message is refused
+  with a sentence saying why, and nothing is charged. Turn Flex off to use
+  Standard.
+- **OpenAI is winding Flex down,** and Azure's is a preview. Check
+  [OpenAI's Flex guide](https://developers.openai.com/api/docs/guides/flex-processing/)
+  and [Microsoft's](https://learn.microsoft.com/en-us/azure/foundry/openai/how-to/flex-processing)
+  before relying on it. (Checked 28 December 2026.)
+
 ## Settings
 
 Every setting is listed, with what it does, in [`.env.example`](.env.example).
@@ -199,6 +252,9 @@ Two settings from the portal also shape Azure's replies:
 - `OPENAI_MAX_OUTPUT_TOKENS` is the longest reply, for OpenAI and Azure alike
   (4,000 if not set). On these models the hidden reasoning counts toward it,
   so if replies come back short or empty at high reasoning effort, raise it.
+
+`AZURE_OPENAI_FLEX=on` offers [Flex on Azure](#flex-processing). Add it only
+for a GPT-5.6 Sol deployment on Global Standard.
 
 ## Development
 

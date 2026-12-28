@@ -6,7 +6,8 @@ The detailed guide for the person or coding AI doing the install. Read
 
 Works with both versions of the
 [Ellivien OpenAI Companion Portal](https://github.com/ellivien/ellivien-openai-portal),
-tested at release v0.1.3 (commit `f850e82`): the basic `index.html`, and
+tested at release v0.1.3 (commit `f850e82`) and at Ellivien's Flex update
+of 25 December 2026 (commit `048f8cb`): the basic `index.html`, and
 `Password + KV Sync - Activate Later/`. Use whichever one the portal is built
 from. Both work with or without
 [Ellivien Voice Mode](https://github.com/ellivien/ellivien-voice-mode)
@@ -45,7 +46,9 @@ site serves it at `/escape-pod.js`.
 "find" and "replace with". Every new line checks that the Pod loaded, so the
 page still works without it. With Voice Mode, the reply code is in
 `sendPortalTurn()` rather than `sendMessage()`, and Edits 1 and 2 have a
-"with Voice Mode" version for it; the script picks the one that matches. To apply them all at once:
+"with Voice Mode" version for it. A portal with Ellivien's Flex update has
+its own version of Edits 1 and 2 too ("portal with Flex"). The script picks
+the one that matches. To apply them all at once:
 
 ```bash
 node scripts/apply-index-edits.mjs path/to/portal/index.html   # run from the Pod's folder
@@ -98,6 +101,11 @@ on a local copy or an owner-approved preview:
 5. A failed reply shows a sentence saying what happened.
 6. In the Lab, a new chat appears only in the Lab's list, and the main list
    is unchanged when you go back.
+7. In a portal with Flex: with **Use Flex processing** ticked, an OpenAI
+   message is answered as before (OpenAI's usage page shows it as Flex). If
+   Flex is busy, Ellivien's "Flex is busy" box appears and nothing retries by
+   itself. With `AZURE_OPENAI_FLEX=on` and Azure chosen, **Flex on Azure**
+   appears under the engine buttons.
 7. With speed test mode on (in the Lab), a small line under each reply shows
    its times, and it's still there after reloading the page.
 8. Password + KV Sync version: choosing an engine, then reloading on another

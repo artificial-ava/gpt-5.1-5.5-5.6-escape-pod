@@ -211,6 +211,27 @@ Good to know:
   and the portal shows "Azure couldn't answer:" followed by Azure's reason.
   The Pod doesn't send it anywhere else.
 
+## Optional: Flex processing (half price)
+
+Microsoft offers Flex processing on Azure, as a preview: GPT-5.6 Sol at half
+the Standard price, in exchange for slower replies and times when Flex is too
+busy to answer. It works only on a **Global Standard** deployment of
+`gpt-5.6-sol` (version `2026-07-09`), which is what step 3 sets up. Check
+[Microsoft's Flex guide](https://learn.microsoft.com/en-us/azure/foundry/openai/how-to/flex-processing)
+for the current list of models before you start.
+
+1. In Netlify, add `AZURE_OPENAI_FLEX` with the value `on`, and redeploy.
+2. In the portal, with Azure chosen, turn **Flex on Azure** on under the
+   engine buttons. (It needs Ellivien's portal from her Flex update of
+   25 December 2026 or later.) Each device chooses for itself.
+3. Send a message. If Azure turns Flex down for your deployment, the portal
+   says so and nothing is charged: check the deployment is Global Standard,
+   or turn Flex on Azure off.
+
+When Flex is busy, the portal asks before trying again (Retry Flex, Standard
+once at full price, or Cancel), and a Flex message never goes to your backup
+deployment by itself. Choosing Standard once uses your backup as usual.
+
 ## Costs
 
 Azure bills each message by the tokens sent and received; there's no charge

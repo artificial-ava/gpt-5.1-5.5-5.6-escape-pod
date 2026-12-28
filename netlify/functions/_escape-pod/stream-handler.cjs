@@ -4,8 +4,10 @@
  * GPT-5.1, GPT-5.5, & GPT-5.6 Sol Escape Pod — the streaming route's work, kept apart from the
  * Netlify function file (escape-pod-stream.mjs) so it can be tested directly.
  *
- * POST { messages, reasoningEffort?, verbosity?, engine?, memfrags? } → a
- * streamed reply from the chosen engine. `memfrags: false` (sent by the Lab's
+ * POST { messages, reasoningEffort?, verbosity?, engine?, memfrags?, useFlex?,
+ * azureFlex? } → a streamed reply from the chosen engine. `useFlex` (OpenAI)
+ * and `azureFlex` (Azure) ask for Flex processing for this one reply; each
+ * applies only to its own engine (engines.requestBody). `memfrags: false` (sent by the Lab's
  * MemFrags switch) skips MemFrags for this one reply; it can only leave
  * context out, never add any. `engine` is the Lab's own choice for one message;
  * it's accepted only on Password + KV portals (the request is already signed
@@ -84,7 +86,8 @@ async function handleStream(req, options = {}) {
   try {
     body = {
       ...engines.requestBody(target, { ...request, messages }, env, {
-        buildResponseRequest: options.buildResponseRequest
+        buildResponseRequest: options.buildResponseRequest,
+        getModelConfig: options.getModelConfig
       }),
       stream: true
     };

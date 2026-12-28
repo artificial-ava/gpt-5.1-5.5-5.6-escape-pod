@@ -8,9 +8,9 @@ have to merge code or set up infrastructure by hand.
 An existing
 [Ellivien OpenAI Companion Portal](https://github.com/ellivien/ellivien-openai-portal),
 either the basic version or the Password + KV Sync version, deployed on
-Netlify. The Pod was tested against its release **v0.1.3** (commit `f850e82`).
-Use v0.1.3 or later: it fixes the Password + KV Sync version's first-device
-cloud restore. The portal may also have
+Netlify. The Pod was tested against its release **v0.1.3** (commit `f850e82`)
+and its Flex update of 25 December 2026 (commit `048f8cb`). Use v0.1.3 or
+later: it fixes the Password + KV Sync version's first-device cloud restore. The portal may also have
 [Ellivien Voice Mode](https://github.com/ellivien/ellivien-voice-mode)
 (tested at commit `849694d`).
 
@@ -76,7 +76,9 @@ Optional:
 - **Azure:** walk the owner through `docs/azure.md` in their own Azure
   account. Make sure `OPENAI_MODEL` names the same model as their Azure
   deployment (`gpt-5.1`, `gpt-5.5` or `gpt-5.6-sol`), since it decides the reasoning
-  effort and verbosity Azure is sent.
+  effort and verbosity Azure is sent. Suggest `AZURE_OPENAI_FLEX=on` only if
+  the owner wants Flex and their deployment is GPT-5.6 Sol on Global
+  Standard.
 - **A local model:** walk the owner through `docs/local-model.md` on their
   own computer.
 - **Three-Tier Context** isn't connected to the Pod's engines yet. Don't try

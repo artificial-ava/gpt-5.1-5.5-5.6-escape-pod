@@ -1,5 +1,41 @@
 # Changelog
 
+## 1.1.0 (28 December 2026)
+
+Works with Ellivien's portal update of 25 December 2026 (optional Flex
+processing), as well as with v0.1.3.
+
+### Added
+
+- **Flex processing with every Pod route.** Ellivien's own **Use Flex
+  processing** (OpenAI, `gpt-5.6-sol`) now works with All at once, As it's
+  written and the Lab, and Flex being busy opens her own "Flex is busy" box:
+  Retry Flex after the suggested wait, Standard once at full price (for that
+  message only), or Cancel, up to three retries, never a retry by itself.
+- **Flex on Azure**, for a GPT-5.6 Sol deployment on Global Standard
+  (`AZURE_OPENAI_FLEX=on`): an Off/On switch under the engine buttons, off
+  until chosen and saved per device. Each Flex choice affects only its own
+  engine. A Flex message gets one try at the main deployment, never the
+  backup by itself.
+- **Edits 1 and 2 have a "portal with Flex" version** (one for both the
+  basic and Password + KV pages), which the install script picks by itself.
+  Pages from before her update use the other versions, exactly as before.
+
+### Changed
+
+- **A Flex choice is never sent at full price instead.** If Flex can't be
+  used (a model without it, a portal from before her update, a deployment
+  that isn't Global Standard, or `AZURE_OPENAI_FLEX` taken away), the
+  message is refused with a sentence saying why, and nothing is charged.
+- **A Flex reply that stops without finishing** (Netlify's time limit, a
+  lost connection) says you may still be charged and to check usage before
+  resending, instead of "try again". Failures the Pod can't explain use
+  Ellivien's own wording on a portal with Flex.
+- **A reply that arrives after you've opened another chat** is saved to its
+  own chat but no longer drawn in the one you're looking at, as on her page.
+- The tests now include her `sendMessage()` and `openai-model-config.js`
+  from her Flex update (commit `048f8cb`), alongside the earlier ones.
+
 ## 1.0.0 (15 December 2026)
 
 The first release, based on the GPT-4o Escape Pod (at 13fa429), without the
