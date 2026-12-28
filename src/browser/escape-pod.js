@@ -1891,7 +1891,8 @@
   }
 
   // ── PulseTap and the Lab ────────────────────────────────────────────────
-  // A Lab chat has its own prompt and engine, so it isn't the real companion.
+  // The Lab is for testing: its chats can use their own prompt and engine,
+  // so they may or may not be the companion.
   // PulseTap (Ellivien's notifications) remembers the chat you're in, so
   // without this a Lab chat could shape a PulseTap, and a PulseTap could land
   // in a Lab chat. PulseTap's own code isn't changed: the Pod steps in front
@@ -1927,7 +1928,7 @@
   }
 
   function guardPulseTap() {
-    // 1. While you're in the Lab, PulseTap keeps the last real chat it saw.
+    // 1. While you're in the Lab, PulseTap keeps the last normal chat it saw.
     const sync = root.queuePulseTapContextSync;
     if (typeof sync === 'function' && !sync.escapePodLab) {
       const guarded = function (...args) {

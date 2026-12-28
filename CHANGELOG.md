@@ -7,8 +7,8 @@ Flex processing) to v0.1.5, her current release, as well as with v0.1.3.
 
 ### Added
 
-- **The Lab stays out of Ellivien's PulseTap.** A Lab chat isn't the real
-  companion, so while you're in the Lab, PulseTap keeps the last real chat
+- **The Lab stays out of Ellivien's PulseTap.** The Lab is for testing, so
+  while you're in the Lab, PulseTap keeps the last normal chat
   as its context, and a PulseTap that would land in a Lab chat goes to your
   latest normal chat. PulseTap's own code isn't changed. See
   `integrations/pulsetap/README.md`.
