@@ -20,10 +20,12 @@
  *                 (for example llama.cpp behind a tunnel). One try, no backup.
  *
  * Flex processing (half price, slower, sometimes busy) is chosen per message
- * by the page: `useFlex` is Ellivien's own "Use Flex processing" (OpenAI,
- * GPT-5.6 Sol), `azureFlex` is the Pod's "Flex on Azure" (an Azure GPT-5.6
- * Sol deployment on Global Standard, with AZURE_OPENAI_FLEX=on). Each applies
- * only to its own engine. A Flex request gets one try, never a quiet retry or
+ * by the page: `useFlex` is Ellivien's own "Use Flex processing" (GPT-5.6
+ * Sol). It applies to whichever engine answers: OpenAI, or Azure when the
+ * portal allows Flex there (a GPT-5.6 Sol deployment on Global Standard, with
+ * AZURE_OPENAI_FLEX=on). The local model ignores it. (`azureFlex`, sent by
+ * Pod 1.1.0 test builds, is still read as the same choice for Azure.) A Flex
+ * request gets one try, never a quiet retry or
  * backup, and is never sent at full price instead: if Flex can't be used, the
  * message is refused with a clear reason.
  *
@@ -176,9 +178,9 @@ function maxOutputTokens(env = process.env) {
 
 // ── Flex processing ────────────────────────────────────────────────────────
 
-// "Flex on Azure" is offered only when the portal's owner says the Azure
-// deployment can take it: GPT-5.6 Sol (or another model on Microsoft's Flex
-// list) on a Global Standard deployment.
+// Ellivien's Flex choice applies to Azure only when the portal's owner says
+// the Azure deployment can take it: GPT-5.6 Sol (or another model on
+// Microsoft's Flex list) on a Global Standard deployment.
 function azureFlexEnabled(env = process.env) {
   return /^(on|true|yes|1)$/i.test(setting(env, 'AZURE_OPENAI_FLEX'));
 }
@@ -281,11 +283,11 @@ function requestBody(target, payload = {}, env = process.env, deps = {}) {
   const azureFlex = flexChoice(payload, 'azureFlex');
   if (target.engine === 'azure') {
     const body = azureBody(payload, env, deps);
-    if (azureFlex) {
+    if (useFlex || azureFlex) {
       if (!azureFlexEnabled(env)) {
         throw new EngineError(
           'azure_flex_unsupported',
-          "Flex on Azure isn't turned on for this portal (AZURE_OPENAI_FLEX), so nothing was sent. Turn Flex on Azure off to use Standard.",
+          "Flex isn't turned on for Azure in this portal (AZURE_OPENAI_FLEX), so nothing was sent. Untick “Use Flex processing” to use Standard.",
           400,
           'azure'
         );

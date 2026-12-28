@@ -22,10 +22,10 @@ Flex processing) to v0.1.5, her current release, as well as with v0.1.3.
   Retry Flex after the suggested wait, Standard once at full price (for that
   message only), or Cancel, up to three retries, never a retry by itself.
 - **Flex on Azure**, for a GPT-5.6 Sol deployment on Global Standard
-  (`AZURE_OPENAI_FLEX=on`): an Off/On switch under the engine buttons, off
-  until chosen and saved per device. Each Flex choice affects only its own
-  engine. A Flex message gets one try at the main deployment, never the
-  backup by itself.
+  (`AZURE_OPENAI_FLEX=on`): Ellivien's one "Use Flex processing" choice
+  applies to whichever engine answers, OpenAI or Azure, with no second
+  switch. A Flex message to Azure gets one try at the main deployment, never
+  the backup by itself.
 - **Edits 1 and 2 have a "current portal" version** (one for both the
   basic and Password + KV pages), which the install script picks by itself.
   Pages from before 25 December 2026 use the other versions, as before.

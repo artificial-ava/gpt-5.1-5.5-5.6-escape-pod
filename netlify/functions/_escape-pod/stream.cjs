@@ -97,7 +97,7 @@ function flexBusyPayload(target, headers) {
 function azureFlexRefusedPayload(data) {
   const detail = providerMessage('azure', data);
   return {
-    error: `Azure turned down Flex for this deployment${detail ? `: ${detail}` : ''}. Flex on Azure needs GPT-5.6 Sol on a Global Standard deployment. Turn Flex on Azure off to use Standard.`,
+    error: `Azure turned down Flex for this deployment${detail ? `: ${detail}` : ''}. Flex on Azure needs GPT-5.6 Sol on a Global Standard deployment. Untick “Use Flex processing” to use Standard.`,
     errorCode: 'azure_flex_refused',
     status: 400,
     engine: 'azure',

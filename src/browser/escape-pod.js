@@ -4,11 +4,10 @@
    Copy this file next to the portal's index.html. It adds, on its own:
      - an "Engine" block at the top of the sidebar's "Display & context"
        settings: which engine answers (OpenAI, Azure, Local model) and how
-       replies appear (All at once, or As it's written), and "Flex on Azure"
-       when the portal offers it;
-     - Flex processing on every route: Ellivien's "Use Flex processing"
-       (OpenAI) and "Flex on Azure", with her "Flex is busy" dialog when
-       Flex is busy (see sendReply);
+       replies appear (All at once, or As it's written);
+     - Flex processing on every route: Ellivien's "Use Flex processing",
+       for OpenAI and (where the portal allows it) Azure, with her "Flex is
+       busy" dialog when Flex is busy (see sendReply);
      - EscapePod.getReply(), which sendMessage() calls to get each reply, and
        EscapePod.errorText(), which turns a failure into a plain message;
      - the Lab: a separate room of test chats ("Go to the Lab" above the
@@ -71,7 +70,6 @@
   const LAB_PROMPT_KEY = 'escapePodLabPrompt';
   const LAB_PROMPT_REVISION_KEY = 'escapePodLabPromptRevision';
   const SIDE_KEY = 'escapePodSide'; // 'lab' or 'main': the side this device last showed
-  const AZURE_FLEX_KEY = 'escapePodAzureFlex'; // 'on': Flex on Azure, chosen on this device
   // Flex busy: how many times the person is offered "Retry Flex" for one
   // message, as on Ellivien's page.
   const FLEX_MAX_RETRIES = 3;
@@ -115,15 +113,12 @@
       errHttp: "Something went wrong (HTTP {status}). Try again in a moment.",
       errUnreachable: "{who} couldn't be reached. Try again in a moment.",
       errTimeout: "The reply took longer than Netlify's 60-second limit, so it was stopped. Please try again.",
-      headingAzureFlex: "Flex on Azure",
-      azureFlexNote: "50% cheaper, but replies are slower and Flex is sometimes busy. You're asked before any retry. Leave off for Standard.",
-      azureFlexUnavailable: "Flex on Azure isn't offered right now, so messages to Azure won't be sent while it's on. Turn it off to use Standard.",
       errFlexBusy: "Flex is busy right now. This attempt was free. Try again in a moment.",
       errFlexCancelled: "Cancelled. This Flex attempt was free.",
       errFlexStillBusy: "Flex is still busy. No charge for these attempts. Try later.",
       errOpenaiFlexUnsupported: "This portal's OpenAI model can't use Flex, so nothing was sent. Turn off “Use Flex processing” to use Standard.",
-      errAzureFlexUnsupported: "Flex on Azure isn't turned on for this portal, so nothing was sent. Turn Flex on Azure off to use Standard.",
-      errAzureFlexRefused: "Azure turned down Flex for this deployment, so nothing was charged. Flex on Azure needs GPT-5.6 Sol on a Global Standard deployment. Turn Flex on Azure off to use Standard.",
+      errAzureFlexUnsupported: "Flex isn't turned on for Azure in this portal, so nothing was sent. Turn off “Use Flex processing” to use Standard.",
+      errAzureFlexRefused: "Azure turned down Flex for this deployment, so nothing was charged. Flex on Azure needs GPT-5.6 Sol on a Global Standard deployment. Turn off “Use Flex processing” to use Standard.",
       errTimeoutFlex: "The Flex reply took too long, so it was stopped. You may still be charged for it. Check your usage before resending.",
       errCutOffFlex: "The Flex reply was cut off before any words arrived. You may still be charged for it. Check your usage before resending.",
       errUnreachableFlex: "{who} couldn't be reached during a Flex reply. You may still be charged for it. Check your usage before resending.",
@@ -236,15 +231,12 @@
       errHttp: "Algo salió mal (HTTP {status}). Inténtalo de nuevo en un momento.",
       errUnreachable: "No se pudo conectar con {who}. Inténtalo de nuevo en un momento.",
       errTimeout: "La respuesta tardó más que el límite de 60 segundos de Netlify, así que se detuvo. Inténtalo de nuevo.",
-      headingAzureFlex: "Flex en Azure",
-      azureFlexNote: "Un 50 % más barato, pero las respuestas son más lentas y Flex a veces está ocupado. Se te pregunta antes de cualquier reintento. Déjalo desactivado para usar Standard.",
-      azureFlexUnavailable: "Flex en Azure no está disponible ahora, así que los mensajes a Azure no se enviarán mientras esté activado. Desactívalo para usar Standard.",
       errFlexBusy: "Flex está ocupado ahora mismo. Este intento fue gratis. Inténtalo de nuevo en un momento.",
       errFlexCancelled: "Cancelado. Este intento con Flex fue gratis.",
       errFlexStillBusy: "Flex sigue ocupado. Estos intentos no tienen coste. Inténtalo más tarde.",
       errOpenaiFlexUnsupported: "El modelo de OpenAI de este portal no puede usar Flex, así que no se envió nada. Desactiva “Use Flex processing” para usar Standard.",
-      errAzureFlexUnsupported: "Flex en Azure no está activado en este portal, así que no se envió nada. Desactiva Flex en Azure para usar Standard.",
-      errAzureFlexRefused: "Azure rechazó Flex para esta implementación, así que no se cobró nada. Flex en Azure necesita GPT-5.6 Sol en una implementación Global Standard. Desactiva Flex en Azure para usar Standard.",
+      errAzureFlexUnsupported: "Flex no está activado para Azure en este portal, así que no se envió nada. Desactiva “Use Flex processing” para usar Standard.",
+      errAzureFlexRefused: "Azure rechazó Flex para esta implementación, así que no se cobró nada. Flex en Azure necesita GPT-5.6 Sol en una implementación Global Standard. Desactiva “Use Flex processing” para usar Standard.",
       errTimeoutFlex: "La respuesta con Flex tardó demasiado, así que se detuvo. Puede que aun así se te cobre. Revisa tu consumo antes de volver a enviarla.",
       errCutOffFlex: "La respuesta con Flex se cortó antes de que llegara ninguna palabra. Puede que aun así se te cobre. Revisa tu consumo antes de volver a enviarla.",
       errUnreachableFlex: "No se pudo contactar con {who} durante una respuesta con Flex. Puede que aun así se te cobre. Revisa tu consumo antes de volver a enviarla.",
@@ -357,15 +349,12 @@
       errHttp: "Un problème est survenu (HTTP {status}). Réessayez dans un instant.",
       errUnreachable: "Impossible de joindre {who}. Réessayez dans un instant.",
       errTimeout: "La réponse a dépassé la limite de 60 secondes de Netlify, elle a donc été arrêtée. Veuillez réessayer.",
-      headingAzureFlex: "Flex sur Azure",
-      azureFlexNote: "50 % moins cher, mais les réponses sont plus lentes et Flex est parfois occupé. On vous demande avant toute nouvelle tentative. Laissez désactivé pour Standard.",
-      azureFlexUnavailable: "Flex sur Azure n’est pas proposé pour le moment : les messages vers Azure ne seront pas envoyés tant qu’il est activé. Désactivez-le pour utiliser Standard.",
       errFlexBusy: "Flex est occupé pour le moment. Cette tentative était gratuite. Réessayez dans un instant.",
       errFlexCancelled: "Annulé. Cette tentative Flex était gratuite.",
       errFlexStillBusy: "Flex est toujours occupé. Ces tentatives n’ont rien coûté. Réessayez plus tard.",
       errOpenaiFlexUnsupported: "Le modèle OpenAI de ce portail ne peut pas utiliser Flex, donc rien n’a été envoyé. Désactivez “Use Flex processing” pour utiliser Standard.",
-      errAzureFlexUnsupported: "Flex sur Azure n’est pas activé pour ce portail, donc rien n’a été envoyé. Désactivez Flex sur Azure pour utiliser Standard.",
-      errAzureFlexRefused: "Azure a refusé Flex pour ce déploiement, donc rien n’a été facturé. Flex sur Azure nécessite GPT-5.6 Sol sur un déploiement Global Standard. Désactivez Flex sur Azure pour utiliser Standard.",
+      errAzureFlexUnsupported: "Flex n’est pas activé pour Azure sur ce portail, donc rien n’a été envoyé. Désactivez “Use Flex processing” pour utiliser Standard.",
+      errAzureFlexRefused: "Azure a refusé Flex pour ce déploiement, donc rien n’a été facturé. Flex sur Azure nécessite GPT-5.6 Sol sur un déploiement Global Standard. Désactivez “Use Flex processing” pour utiliser Standard.",
       errTimeoutFlex: "La réponse Flex a pris trop de temps, elle a donc été arrêtée. Elle peut quand même vous être facturée. Vérifiez votre consommation avant de renvoyer.",
       errCutOffFlex: "La réponse Flex a été coupée avant l’arrivée du moindre mot. Elle peut quand même vous être facturée. Vérifiez votre consommation avant de renvoyer.",
       errUnreachableFlex: "Impossible de joindre {who} pendant une réponse Flex. Elle peut quand même vous être facturée. Vérifiez votre consommation avant de renvoyer.",
@@ -478,15 +467,12 @@
       errHttp: "Algo correu mal (HTTP {status}). Tente novamente daqui a pouco.",
       errUnreachable: "Não foi possível contactar {who}. Tente novamente daqui a pouco.",
       errTimeout: "A resposta demorou mais do que o limite de 60 segundos da Netlify, por isso foi parada. Tente novamente.",
-      headingAzureFlex: "Flex no Azure",
-      azureFlexNote: "50% mais barato, mas as respostas são mais lentas e o Flex às vezes está ocupado. Você é perguntado antes de qualquer nova tentativa. Deixe desligado para usar o Standard.",
-      azureFlexUnavailable: "O Flex no Azure não está disponível agora, então as mensagens para o Azure não serão enviadas enquanto ele estiver ligado. Desligue-o para usar o Standard.",
       errFlexBusy: "O Flex está ocupado agora. Esta tentativa foi gratuita. Tente novamente daqui a pouco.",
       errFlexCancelled: "Cancelado. Esta tentativa com Flex foi gratuita.",
       errFlexStillBusy: "O Flex continua ocupado. Estas tentativas não foram cobradas. Tente mais tarde.",
       errOpenaiFlexUnsupported: "O modelo da OpenAI deste portal não pode usar o Flex, então nada foi enviado. Desligue “Use Flex processing” para usar o Standard.",
-      errAzureFlexUnsupported: "O Flex no Azure não está ativado neste portal, então nada foi enviado. Desligue o Flex no Azure para usar o Standard.",
-      errAzureFlexRefused: "O Azure recusou o Flex para esta implantação, então nada foi cobrado. O Flex no Azure precisa do GPT-5.6 Sol numa implantação Global Standard. Desligue o Flex no Azure para usar o Standard.",
+      errAzureFlexUnsupported: "O Flex não está ativado para o Azure neste portal, então nada foi enviado. Desligue “Use Flex processing” para usar o Standard.",
+      errAzureFlexRefused: "O Azure recusou o Flex para esta implantação, então nada foi cobrado. O Flex no Azure precisa do GPT-5.6 Sol numa implantação Global Standard. Desligue “Use Flex processing” para usar o Standard.",
       errTimeoutFlex: "A resposta com Flex demorou demais, por isso foi parada. Ainda pode ser cobrada. Verifique seu uso antes de reenviar.",
       errCutOffFlex: "A resposta com Flex foi cortada antes de chegar qualquer palavra. Ainda pode ser cobrada. Verifique seu uso antes de reenviar.",
       errUnreachableFlex: "Não foi possível contatar {who} durante uma resposta com Flex. Ainda pode ser cobrada. Verifique seu uso antes de reenviar.",
@@ -599,15 +585,12 @@
       errHttp: "Etwas ist schiefgelaufen (HTTP {status}). Versuche es gleich noch einmal.",
       errUnreachable: "{who} war nicht erreichbar. Versuche es gleich noch einmal.",
       errTimeout: "Die Antwort hat länger als Netlifys Grenze von 60 Sekunden gedauert und wurde deshalb gestoppt. Bitte versuche es noch einmal.",
-      headingAzureFlex: "Flex auf Azure",
-      azureFlexNote: "50 % günstiger, aber Antworten dauern länger und Flex ist manchmal ausgelastet. Vor jedem neuen Versuch wirst du gefragt. Lass es aus, um Standard zu nutzen.",
-      azureFlexUnavailable: "Flex auf Azure wird gerade nicht angeboten, deshalb werden Nachrichten an Azure nicht gesendet, solange es an ist. Schalte es aus, um Standard zu nutzen.",
       errFlexBusy: "Flex ist gerade ausgelastet. Dieser Versuch war kostenlos. Versuche es gleich noch einmal.",
       errFlexCancelled: "Abgebrochen. Dieser Flex-Versuch war kostenlos.",
       errFlexStillBusy: "Flex ist immer noch ausgelastet. Diese Versuche haben nichts gekostet. Versuche es später noch einmal.",
       errOpenaiFlexUnsupported: "Das OpenAI-Modell dieses Portals kann Flex nicht nutzen, deshalb wurde nichts gesendet. Schalte “Use Flex processing” aus, um Standard zu nutzen.",
-      errAzureFlexUnsupported: "Flex auf Azure ist für dieses Portal nicht eingeschaltet, deshalb wurde nichts gesendet. Schalte Flex auf Azure aus, um Standard zu nutzen.",
-      errAzureFlexRefused: "Azure hat Flex für diese Bereitstellung abgelehnt, deshalb wurde nichts berechnet. Flex auf Azure braucht GPT-5.6 Sol in einer Global-Standard-Bereitstellung. Schalte Flex auf Azure aus, um Standard zu nutzen.",
+      errAzureFlexUnsupported: "Flex ist in diesem Portal für Azure nicht eingeschaltet, deshalb wurde nichts gesendet. Schalte “Use Flex processing” aus, um Standard zu nutzen.",
+      errAzureFlexRefused: "Azure hat Flex für diese Bereitstellung abgelehnt, deshalb wurde nichts berechnet. Flex auf Azure braucht GPT-5.6 Sol in einer Global-Standard-Bereitstellung. Schalte “Use Flex processing” aus, um Standard zu nutzen.",
       errTimeoutFlex: "Die Flex-Antwort hat zu lange gedauert und wurde deshalb gestoppt. Sie kann trotzdem berechnet werden. Prüfe deinen Verbrauch, bevor du erneut sendest.",
       errCutOffFlex: "Die Flex-Antwort wurde abgebrochen, bevor ein Wort ankam. Sie kann trotzdem berechnet werden. Prüfe deinen Verbrauch, bevor du erneut sendest.",
       errUnreachableFlex: "{who} war während einer Flex-Antwort nicht erreichbar. Sie kann trotzdem berechnet werden. Prüfe deinen Verbrauch, bevor du erneut sendest.",
@@ -720,15 +703,12 @@
       errHttp: "Qualcosa è andato storto (HTTP {status}). Riprova tra un momento.",
       errUnreachable: "Impossibile raggiungere {who}. Riprova tra un momento.",
       errTimeout: "La risposta ha superato il limite di 60 secondi di Netlify, quindi è stata fermata. Riprova.",
-      headingAzureFlex: "Flex su Azure",
-      azureFlexNote: "Costa il 50% in meno, ma le risposte sono più lente e Flex a volte è occupato. Ti viene chiesto prima di ogni nuovo tentativo. Lascialo spento per usare Standard.",
-      azureFlexUnavailable: "Flex su Azure non è disponibile ora, quindi i messaggi ad Azure non verranno inviati finché è acceso. Spegnilo per usare Standard.",
       errFlexBusy: "Flex è occupato in questo momento. Questo tentativo era gratuito. Riprova tra poco.",
       errFlexCancelled: "Annullato. Questo tentativo con Flex era gratuito.",
       errFlexStillBusy: "Flex è ancora occupato. Questi tentativi non sono stati addebitati. Riprova più tardi.",
       errOpenaiFlexUnsupported: "Il modello OpenAI di questo portale non può usare Flex, quindi non è stato inviato nulla. Disattiva “Use Flex processing” per usare Standard.",
-      errAzureFlexUnsupported: "Flex su Azure non è attivo per questo portale, quindi non è stato inviato nulla. Spegni Flex su Azure per usare Standard.",
-      errAzureFlexRefused: "Azure ha rifiutato Flex per questa distribuzione, quindi non è stato addebitato nulla. Flex su Azure richiede GPT-5.6 Sol su una distribuzione Global Standard. Spegni Flex su Azure per usare Standard.",
+      errAzureFlexUnsupported: "Flex non è attivo per Azure in questo portale, quindi non è stato inviato nulla. Disattiva “Use Flex processing” per usare Standard.",
+      errAzureFlexRefused: "Azure ha rifiutato Flex per questa distribuzione, quindi non è stato addebitato nulla. Flex su Azure richiede GPT-5.6 Sol su una distribuzione Global Standard. Disattiva “Use Flex processing” per usare Standard.",
       errTimeoutFlex: "La risposta con Flex ha impiegato troppo tempo, quindi è stata fermata. Potrebbe esserti comunque addebitata. Controlla il tuo consumo prima di inviarla di nuovo.",
       errCutOffFlex: "La risposta con Flex si è interrotta prima che arrivasse qualsiasi parola. Potrebbe esserti comunque addebitata. Controlla il tuo consumo prima di inviarla di nuovo.",
       errUnreachableFlex: "Non è stato possibile raggiungere {who} durante una risposta con Flex. Potrebbe esserti comunque addebitata. Controlla il tuo consumo prima di inviarla di nuovo.",
@@ -841,15 +821,12 @@
       errHttp: "Coś poszło nie tak (HTTP {status}). Spróbuj ponownie za chwilę.",
       errUnreachable: "{who}: brak połączenia. Spróbuj ponownie za chwilę.",
       errTimeout: "Odpowiedź trwała dłużej niż 60-sekundowy limit Netlify, więc została zatrzymana. Spróbuj ponownie.",
-      headingAzureFlex: "Flex na Azure",
-      azureFlexNote: "O 50% taniej, ale odpowiedzi są wolniejsze, a Flex bywa zajęty. Przed każdą kolejną próbą zostaniesz zapytany. Zostaw wyłączone, by używać Standard.",
-      azureFlexUnavailable: "Flex na Azure nie jest teraz dostępny, więc wiadomości do Azure nie zostaną wysłane, dopóki jest włączony. Wyłącz go, by używać Standard.",
       errFlexBusy: "Flex jest teraz zajęty. Ta próba była bezpłatna. Spróbuj ponownie za chwilę.",
       errFlexCancelled: "Anulowano. Ta próba z Flex była bezpłatna.",
       errFlexStillBusy: "Flex nadal jest zajęty. Za te próby nic nie pobrano. Spróbuj później.",
       errOpenaiFlexUnsupported: "Model OpenAI w tym portalu nie może używać Flex, więc nic nie wysłano. Wyłącz “Use Flex processing”, by używać Standard.",
-      errAzureFlexUnsupported: "Flex na Azure nie jest włączony w tym portalu, więc nic nie wysłano. Wyłącz Flex na Azure, by używać Standard.",
-      errAzureFlexRefused: "Azure odrzucił Flex dla tego wdrożenia, więc nic nie pobrano. Flex na Azure wymaga GPT-5.6 Sol we wdrożeniu Global Standard. Wyłącz Flex na Azure, by używać Standard.",
+      errAzureFlexUnsupported: "Flex nie jest włączony dla Azure w tym portalu, więc nic nie wysłano. Wyłącz “Use Flex processing”, by używać Standard.",
+      errAzureFlexRefused: "Azure odrzucił Flex dla tego wdrożenia, więc nic nie pobrano. Flex na Azure wymaga GPT-5.6 Sol we wdrożeniu Global Standard. Wyłącz “Use Flex processing”, by używać Standard.",
       errTimeoutFlex: "Odpowiedź z Flex trwała zbyt długo, więc została zatrzymana. Mimo to możesz zostać obciążony. Sprawdź swoje zużycie przed ponownym wysłaniem.",
       errCutOffFlex: "Odpowiedź z Flex została przerwana, zanim dotarło jakiekolwiek słowo. Mimo to możesz zostać obciążony. Sprawdź swoje zużycie przed ponownym wysłaniem.",
       errUnreachableFlex: "Nie udało się połączyć z {who} podczas odpowiedzi z Flex. Mimo to możesz zostać obciążony. Sprawdź swoje zużycie przed ponownym wysłaniem.",
@@ -962,15 +939,12 @@
       errHttp: "Что-то пошло не так (HTTP {status}). Попробуйте ещё раз чуть позже.",
       errUnreachable: "{who}: нет связи. Попробуйте ещё раз чуть позже.",
       errTimeout: "Ответ шёл дольше 60-секундного лимита Netlify, поэтому он был остановлен. Попробуйте ещё раз.",
-      headingAzureFlex: "Flex в Azure",
-      azureFlexNote: "На 50% дешевле, но ответы медленнее, и Flex иногда занят. Перед каждой новой попыткой вас спросят. Оставьте выключенным, чтобы использовать Standard.",
-      azureFlexUnavailable: "Flex в Azure сейчас недоступен, поэтому сообщения в Azure не будут отправляться, пока он включён. Выключите его, чтобы использовать Standard.",
       errFlexBusy: "Flex сейчас занят. Эта попытка была бесплатной. Попробуйте ещё раз чуть позже.",
       errFlexCancelled: "Отменено. Эта попытка с Flex была бесплатной.",
       errFlexStillBusy: "Flex всё ещё занят. За эти попытки ничего не списано. Попробуйте позже.",
       errOpenaiFlexUnsupported: "Модель OpenAI в этом портале не поддерживает Flex, поэтому ничего не отправлено. Выключите “Use Flex processing”, чтобы использовать Standard.",
-      errAzureFlexUnsupported: "Flex в Azure не включён для этого портала, поэтому ничего не отправлено. Выключите Flex в Azure, чтобы использовать Standard.",
-      errAzureFlexRefused: "Azure отклонил Flex для этого развертывания, поэтому ничего не списано. Для Flex в Azure нужен GPT-5.6 Sol в развертывании Global Standard. Выключите Flex в Azure, чтобы использовать Standard.",
+      errAzureFlexUnsupported: "Flex для Azure в этом портале не включён, поэтому ничего не отправлено. Выключите “Use Flex processing”, чтобы использовать Standard.",
+      errAzureFlexRefused: "Azure отклонил Flex для этого развертывания, поэтому ничего не списано. Для Flex в Azure нужен GPT-5.6 Sol в развертывании Global Standard. Выключите “Use Flex processing”, чтобы использовать Standard.",
       errTimeoutFlex: "Ответ с Flex шёл слишком долго, поэтому он был остановлен. За него всё равно могут списать оплату. Проверьте расход, прежде чем отправлять снова.",
       errCutOffFlex: "Ответ с Flex оборвался до того, как пришло хоть одно слово. За него всё равно могут списать оплату. Проверьте расход, прежде чем отправлять снова.",
       errUnreachableFlex: "Не удалось связаться с {who} во время ответа с Flex. За него всё равно могут списать оплату. Проверьте расход, прежде чем отправлять снова.",
@@ -1083,15 +1057,12 @@
       errHttp: "問題が発生しました（HTTP {status}）。少し後でもう一度お試しください。",
       errUnreachable: "{who}に接続できませんでした。少し後でもう一度お試しください。",
       errTimeout: "返信がNetlifyの60秒の制限を超えたため、停止しました。もう一度お試しください。",
-      headingAzureFlex: "AzureでFlex",
-      azureFlexNote: "50%安くなりますが、返信は遅くなり、Flexが混み合っていることもあります。再試行の前には必ず確認します。Standardを使うならオフのままにしてください。",
-      azureFlexUnavailable: "AzureのFlexは現在利用できないため、オンの間はAzureへのメッセージは送信されません。Standardを使うにはオフにしてください。",
       errFlexBusy: "Flexは現在混み合っています。今回の試行は無料でした。少ししてからもう一度お試しください。",
       errFlexCancelled: "キャンセルしました。今回のFlexの試行は無料でした。",
       errFlexStillBusy: "Flexはまだ混み合っています。これらの試行に料金はかかっていません。後でお試しください。",
       errOpenaiFlexUnsupported: "このポータルのOpenAIモデルはFlexを使えないため、何も送信していません。Standardを使うには“Use Flex processing”をオフにしてください。",
-      errAzureFlexUnsupported: "このポータルではAzureのFlexがオンになっていないため、何も送信していません。Standardを使うには「AzureでFlex」をオフにしてください。",
-      errAzureFlexRefused: "AzureがこのデプロイでのFlexを拒否したため、料金はかかっていません。AzureのFlexには、Global StandardデプロイのGPT-5.6 Solが必要です。Standardを使うには「AzureでFlex」をオフにしてください。",
+      errAzureFlexUnsupported: "このポータルではAzureでのFlexがオンになっていないため、何も送信していません。Standardを使うには“Use Flex processing”をオフにしてください。",
+      errAzureFlexRefused: "AzureがこのデプロイでのFlexを拒否したため、料金はかかっていません。AzureのFlexには、Global StandardデプロイのGPT-5.6 Solが必要です。Standardを使うには“Use Flex processing”をオフにしてください。",
       errTimeoutFlex: "Flexの返信に時間がかかりすぎたため、停止しました。それでも料金がかかる場合があります。送り直す前に使用量を確認してください。",
       errCutOffFlex: "Flexの返信が、言葉が届く前に途切れました。それでも料金がかかる場合があります。送り直す前に使用量を確認してください。",
       errUnreachableFlex: "Flexの返信中に{who}に接続できませんでした。それでも料金がかかる場合があります。送り直す前に使用量を確認してください。",
@@ -1204,15 +1175,12 @@
       errHttp: "문제가 발생했습니다(HTTP {status}). 잠시 후 다시 시도하세요.",
       errUnreachable: "{who}: 연결할 수 없습니다. 잠시 후 다시 시도하세요.",
       errTimeout: "답장이 Netlify의 60초 제한을 넘어 중지되었습니다. 다시 시도하세요.",
-      headingAzureFlex: "Azure에서 Flex",
-      azureFlexNote: "50% 저렴하지만 답장이 느리고 Flex가 가끔 붐빕니다. 다시 시도하기 전에는 항상 물어봅니다. Standard를 쓰려면 꺼 두세요.",
-      azureFlexUnavailable: "지금은 Azure에서 Flex를 쓸 수 없어서, 켜져 있는 동안에는 Azure로 메시지를 보내지 않습니다. Standard를 쓰려면 끄세요.",
       errFlexBusy: "지금 Flex가 붐빕니다. 이번 시도는 무료였습니다. 잠시 후 다시 시도하세요.",
       errFlexCancelled: "취소했습니다. 이번 Flex 시도는 무료였습니다.",
       errFlexStillBusy: "Flex가 여전히 붐빕니다. 이번 시도들에는 요금이 청구되지 않았습니다. 나중에 다시 시도하세요.",
       errOpenaiFlexUnsupported: "이 포털의 OpenAI 모델은 Flex를 쓸 수 없어서 아무것도 보내지 않았습니다. Standard를 쓰려면 “Use Flex processing”를 끄세요.",
-      errAzureFlexUnsupported: "이 포털에서는 Azure Flex가 켜져 있지 않아서 아무것도 보내지 않았습니다. Standard를 쓰려면 'Azure에서 Flex'를 끄세요.",
-      errAzureFlexRefused: "Azure가 이 배포의 Flex를 거절해서 요금이 청구되지 않았습니다. Azure에서 Flex를 쓰려면 Global Standard 배포의 GPT-5.6 Sol이 필요합니다. Standard를 쓰려면 'Azure에서 Flex'를 끄세요.",
+      errAzureFlexUnsupported: "이 포털에서는 Azure Flex가 켜져 있지 않아서 아무것도 보내지 않았습니다. Standard를 쓰려면 “Use Flex processing”를 끄세요.",
+      errAzureFlexRefused: "Azure가 이 배포의 Flex를 거절해서 요금이 청구되지 않았습니다. Azure에서 Flex를 쓰려면 Global Standard 배포의 GPT-5.6 Sol이 필요합니다. Standard를 쓰려면 “Use Flex processing”를 끄세요.",
       errTimeoutFlex: "Flex 답장이 너무 오래 걸려 중지되었습니다. 그래도 요금이 청구될 수 있습니다. 다시 보내기 전에 사용량을 확인하세요.",
       errCutOffFlex: "Flex 답장이 아무 내용도 도착하기 전에 끊겼습니다. 그래도 요금이 청구될 수 있습니다. 다시 보내기 전에 사용량을 확인하세요.",
       errUnreachableFlex: "Flex 답장 중에 {who}에 연결할 수 없었습니다. 그래도 요금이 청구될 수 있습니다. 다시 보내기 전에 사용량을 확인하세요.",
@@ -1325,15 +1293,12 @@
       errHttp: "出了点问题（HTTP {status}）。请稍后重试。",
       errUnreachable: "无法连接到{who}。请稍后重试。",
       errTimeout: "回复超过了 Netlify 的 60 秒限制，所以已停止。请重试。",
-      headingAzureFlex: "在 Azure 上使用 Flex",
-      azureFlexNote: "便宜 50%，但回复更慢，而且 Flex 有时会繁忙。每次重试前都会先问你。如需使用 Standard，请保持关闭。",
-      azureFlexUnavailable: "Azure 上的 Flex 目前不可用，所以开启时不会向 Azure 发送消息。关闭它即可使用 Standard。",
       errFlexBusy: "Flex 现在繁忙。这次尝试是免费的。请稍后再试。",
       errFlexCancelled: "已取消。这次 Flex 尝试是免费的。",
       errFlexStillBusy: "Flex 仍然繁忙。这些尝试没有收费。请稍后再试。",
       errOpenaiFlexUnsupported: "这个门户的 OpenAI 模型不能使用 Flex，所以什么都没有发送。关闭 “Use Flex processing” 即可使用 Standard。",
-      errAzureFlexUnsupported: "这个门户没有开启 Azure 上的 Flex，所以什么都没有发送。关闭“在 Azure 上使用 Flex”即可使用 Standard。",
-      errAzureFlexRefused: "Azure 拒绝了这个部署的 Flex，所以没有收费。在 Azure 上使用 Flex 需要 Global Standard 部署的 GPT-5.6 Sol。关闭“在 Azure 上使用 Flex”即可使用 Standard。",
+      errAzureFlexUnsupported: "这个门户没有为 Azure 开启 Flex，所以什么都没有发送。关闭 “Use Flex processing” 即可使用 Standard。",
+      errAzureFlexRefused: "Azure 拒绝了这个部署的 Flex，所以没有收费。在 Azure 上使用 Flex 需要 Global Standard 部署的 GPT-5.6 Sol。关闭 “Use Flex processing” 即可使用 Standard。",
       errTimeoutFlex: "Flex 回复用时太长，所以已停止。你仍可能为此被收费。重新发送前请先查看用量。",
       errCutOffFlex: "Flex 回复在任何文字到达之前就中断了。你仍可能为此被收费。重新发送前请先查看用量。",
       errUnreachableFlex: "Flex 回复期间无法连接到{who}。你仍可能为此被收费。重新发送前请先查看用量。",
@@ -1446,15 +1411,12 @@
       errHttp: "حدث خطأ ما (HTTP {status}). حاول مرة أخرى بعد قليل.",
       errUnreachable: "{who}: تعذّر الوصول. حاول مرة أخرى بعد قليل.",
       errTimeout: "استغرق الرد أكثر من حد Netlify البالغ 60 ثانية، لذلك أُوقف. يُرجى المحاولة مرة أخرى.",
-      headingAzureFlex: "Flex على Azure",
-      azureFlexNote: "أرخص بنسبة 50%، لكن الردود أبطأ وFlex مشغول أحيانًا. ستُسأل قبل أي محاولة جديدة. اتركه مُطفأً لاستخدام Standard.",
-      azureFlexUnavailable: "Flex على Azure غير متاح الآن، لذلك لن تُرسل الرسائل إلى Azure ما دام مُشغّلًا. أطفئه لاستخدام Standard.",
       errFlexBusy: "Flex مشغول الآن. كانت هذه المحاولة مجانية. حاول مرة أخرى بعد قليل.",
       errFlexCancelled: "أُلغي. كانت محاولة Flex هذه مجانية.",
       errFlexStillBusy: "لا يزال Flex مشغولًا. لم تُحتسب أي رسوم على هذه المحاولات. حاول لاحقًا.",
       errOpenaiFlexUnsupported: "نموذج OpenAI في هذه البوابة لا يدعم Flex، لذلك لم يُرسل شيء. أطفئ “Use Flex processing” لاستخدام Standard.",
-      errAzureFlexUnsupported: "Flex على Azure غير مُفعّل في هذه البوابة، لذلك لم يُرسل شيء. أطفئ Flex على Azure لاستخدام Standard.",
-      errAzureFlexRefused: "رفض Azure استخدام Flex لهذا النشر، لذلك لم تُحتسب أي رسوم. يتطلب Flex على Azure نموذج GPT-5.6 Sol على نشر Global Standard. أطفئ Flex على Azure لاستخدام Standard.",
+      errAzureFlexUnsupported: "Flex غير مُفعّل لـ Azure في هذه البوابة، لذلك لم يُرسل شيء. أطفئ “Use Flex processing” لاستخدام Standard.",
+      errAzureFlexRefused: "رفض Azure استخدام Flex لهذا النشر، لذلك لم تُحتسب أي رسوم. يتطلب Flex على Azure نموذج GPT-5.6 Sol على نشر Global Standard. أطفئ “Use Flex processing” لاستخدام Standard.",
       errTimeoutFlex: "استغرق رد Flex وقتًا طويلًا جدًا، لذلك أُوقف. قد تُحتسب عليه رسوم مع ذلك. تحقّق من استهلاكك قبل إعادة الإرسال.",
       errCutOffFlex: "انقطع رد Flex قبل وصول أي كلمة. قد تُحتسب عليه رسوم مع ذلك. تحقّق من استهلاكك قبل إعادة الإرسال.",
       errUnreachableFlex: "تعذّر الوصول إلى {who} أثناء رد Flex. قد تُحتسب عليه رسوم مع ذلك. تحقّق من استهلاكك قبل إعادة الإرسال.",
@@ -1567,15 +1529,12 @@
       errHttp: "कुछ गड़बड़ हो गई (HTTP {status})। थोड़ी देर में फिर से कोशिश करें।",
       errUnreachable: "{who} तक नहीं पहुँचा जा सका। थोड़ी देर में फिर से कोशिश करें।",
       errTimeout: "जवाब में Netlify की 60 सेकंड की सीमा से ज़्यादा समय लगा, इसलिए उसे रोक दिया गया। कृपया फिर से कोशिश करें।",
-      headingAzureFlex: "Azure पर Flex",
-      azureFlexNote: "50% सस्ता, लेकिन जवाब धीमे आते हैं और Flex कभी-कभी व्यस्त रहता है। हर दोबारा कोशिश से पहले आपसे पूछा जाएगा। Standard के लिए इसे बंद रहने दें।",
-      azureFlexUnavailable: "Azure पर Flex अभी उपलब्ध नहीं है, इसलिए जब तक यह चालू है, Azure को संदेश नहीं भेजे जाएँगे। Standard इस्तेमाल करने के लिए इसे बंद करें।",
       errFlexBusy: "Flex अभी व्यस्त है। यह कोशिश मुफ़्त थी। थोड़ी देर में फिर से कोशिश करें।",
       errFlexCancelled: "रद्द किया गया। यह Flex कोशिश मुफ़्त थी।",
       errFlexStillBusy: "Flex अब भी व्यस्त है। इन कोशिशों का कोई शुल्क नहीं लगा। बाद में कोशिश करें।",
       errOpenaiFlexUnsupported: "इस पोर्टल का OpenAI मॉडल Flex इस्तेमाल नहीं कर सकता, इसलिए कुछ नहीं भेजा गया। Standard इस्तेमाल करने के लिए “Use Flex processing” बंद करें।",
-      errAzureFlexUnsupported: "इस पोर्टल के लिए Azure पर Flex चालू नहीं है, इसलिए कुछ नहीं भेजा गया। Standard इस्तेमाल करने के लिए Azure पर Flex बंद करें।",
-      errAzureFlexRefused: "Azure ने इस डिप्लॉयमेंट के लिए Flex मना कर दिया, इसलिए कोई शुल्क नहीं लगा। Azure पर Flex के लिए Global Standard डिप्लॉयमेंट पर GPT-5.6 Sol चाहिए। Standard इस्तेमाल करने के लिए Azure पर Flex बंद करें।",
+      errAzureFlexUnsupported: "इस पोर्टल में Azure के लिए Flex चालू नहीं है, इसलिए कुछ नहीं भेजा गया। Standard इस्तेमाल करने के लिए “Use Flex processing” बंद करें।",
+      errAzureFlexRefused: "Azure ने इस डिप्लॉयमेंट के लिए Flex मना कर दिया, इसलिए कोई शुल्क नहीं लगा। Azure पर Flex के लिए Global Standard डिप्लॉयमेंट पर GPT-5.6 Sol चाहिए। Standard इस्तेमाल करने के लिए “Use Flex processing” बंद करें।",
       errTimeoutFlex: "Flex जवाब में बहुत ज़्यादा समय लगा, इसलिए उसे रोक दिया गया। फिर भी उसका शुल्क लग सकता है। दोबारा भेजने से पहले अपना इस्तेमाल देख लें।",
       errCutOffFlex: "Flex जवाब कोई भी शब्द आने से पहले ही कट गया। फिर भी उसका शुल्क लग सकता है। दोबारा भेजने से पहले अपना इस्तेमाल देख लें।",
       errUnreachableFlex: "Flex जवाब के दौरान {who} से संपर्क नहीं हो सका। फिर भी उसका शुल्क लग सकता है। दोबारा भेजने से पहले अपना इस्तेमाल देख लें।",
@@ -2137,28 +2096,6 @@
     if (inLab()) saveLabSettings({ memfrags: Boolean(on) });
   }
 
-  // ── Flex on Azure ────────────────────────────────────────────────────────
-  //
-  // Like Ellivien's "Use Flex processing" for OpenAI: off unless chosen, and
-  // saved on this device. Offered when the server says the Azure deployment
-  // can take Flex (AZURE_OPENAI_FLEX) and the page is Ellivien's current portal,
-  // whose "Flex is busy" dialog it shares.
-
-  function azureFlexOn() {
-    return storageGet(AZURE_FLEX_KEY) === 'on';
-  }
-
-  function azureFlexAvailable() {
-    const status = state.engineStatus;
-    const azure = status && status.engines ? status.engines.azure : null;
-    return Boolean(azure && azure.flex === true) && typeof root.chooseFlexRetry === 'function';
-  }
-
-  function setAzureFlex(on) {
-    storageSet(AZURE_FLEX_KEY, on ? 'on' : 'off');
-    renderSetting();
-  }
-
   // ── Local-model warm-ups ─────────────────────────────────────────────────
   //
   // A local model can skip re-reading the start of a request that matches the
@@ -2432,16 +2369,14 @@
      (nothing charged) never retries by itself: her dialog asks whether to
      try Flex again after the suggested wait, use Standard for this message
      only, or cancel, up to FLEX_MAX_RETRIES times. Ellivien's choice
-     (useFlex) is for OpenAI; the Pod's "Flex on Azure" is for Azure. Both
-     go with every message and each applies only to its own engine, so the
-     choice holds whichever engine answers.
+     (useFlex) goes with every message, and the server applies it to
+     whichever engine answers: OpenAI, or Azure where the portal allows Flex.
   */
   async function sendReply(opts) {
     const flex = {
       // Sent only when the page is Ellivien's current portal (it passes her
       // choice); an older page sends exactly what it always did.
-      openai: typeof opts.useFlex === 'boolean' ? opts.useFlex : undefined,
-      azure: azureFlexOn()
+      openai: typeof opts.useFlex === 'boolean' ? opts.useFlex : undefined
     };
     const choose = flexChooser(opts);
     const signal = opts.signal || null;
@@ -2462,7 +2397,6 @@
         if (choice === 'standard') {
           // Full price for this message only.
           if (flex.openai !== undefined) flex.openai = false;
-          flex.azure = false;
           continue;
         }
         throw new PodError({ errorCode: 'flex_cancelled', engine: info.engine });
@@ -2524,8 +2458,7 @@
       verbosity: opts.verbosity,
       ...(labEngine ? { engine: labEngine } : {}),
       ...(memfrags === false ? { memfrags: false } : {}),
-      ...useFlex,
-      ...(flex && flex.azure ? { azureFlex: true } : {})
+      ...useFlex
     });
     const removeTyping = () => {
       if (opts.typing && typeof opts.typing.remove === 'function') opts.typing.remove();
@@ -3193,28 +3126,6 @@
     };
   }
 
-  // The Flex on Azure switch, as data. Shown while Azure answers and Flex is
-  // offered for it, and also whenever it's on but Flex isn't offered any
-  // more, so it can be turned off (Azure replies are refused until then,
-  // never quietly sent at full price).
-  function azureFlexView(options) {
-    const lab = Boolean(options && options.lab);
-    const status = state.engineStatus;
-    const on = azureFlexOn();
-    const available = azureFlexAvailable();
-    const engine = lab ? (status && status.canSwitch ? labSettings().engine : currentEngine()) : currentEngine();
-    const unavailable = on && Boolean(status) && !available;
-    return {
-      shown: (available && engine === 'azure') || unavailable,
-      buttons: [
-        { id: 'off', label: t('off'), selected: !on, disabled: false },
-        { id: 'on', label: t('on'), selected: on, disabled: !available && !on }
-      ],
-      note: unavailable ? t('azureFlexUnavailable') : t('azureFlexNote'),
-      problem: unavailable
-    };
-  }
-
   // The chunked-trimming choice, as data.
   function windowView() {
     const choice = localWindow();
@@ -3364,10 +3275,6 @@
     renderOptions(doc, part(`${prefix}-sizes`), windows.sizes, (n) => saveLocalWindow({ minUser: n }));
     renderOptions(doc, part(`${prefix}-chunks`), windows.chunks, (n) => saveLocalWindow({ windowChunk: n }));
     if (lab) part('lab-window-other').hidden = windows.shown;
-    const azureFlex = azureFlexView({ lab });
-    part(`${prefix}-azure-flex`).hidden = !azureFlex.shown;
-    renderOptions(doc, part(`${prefix}-azure-flex-options`), azureFlex, (id) => setAzureFlex(id === 'on'));
-    setText(`${prefix}-azure-flex-note`, azureFlex.note, azureFlex.problem);
     if (!lab) {
       const engines = engineView();
       renderOptions(doc, part('engines'), engines, chooseEngine);
@@ -3616,18 +3523,6 @@
     return section;
   }
 
-  // Flex on Azure: heading, Off/On and a note, under the engine buttons.
-  function buildAzureFlex(doc, prefix) {
-    const section = buildPart(doc, 'div', '', `${prefix}-azure-flex`);
-    section.hidden = true;
-    section.append(
-      words(doc, 'p', 'escape-pod-heading', 'headingAzureFlex'),
-      buildOptions(doc, `${prefix}-azure-flex-options`, 'headingAzureFlex'),
-      buildPart(doc, 'p', 'escape-pod-status', `${prefix}-azure-flex-note`)
-    );
-    return section;
-  }
-
   function buildSetting(doc) {
     const setting = el(doc, 'div', 'escape-pod-setting');
 
@@ -3637,7 +3532,6 @@
       buildOptions(doc, 'engines', 'headingEngine', 'escape-pod-engines'),
       buildPart(doc, 'p', 'escape-pod-status', 'engine-note'),
       buildPart(doc, 'ul', 'escape-pod-missing', 'missing'),
-      buildAzureFlex(doc, 'main'),
       words(doc, 'p', 'escape-pod-heading', 'headingReplies'),
       buildOptions(doc, 'styles', 'headingReplies'),
       buildPart(doc, 'p', 'escape-pod-status', 'style-note'),
@@ -3675,7 +3569,6 @@
       buildOptions(doc, 'lab-engines', 'headingLabEngine', 'escape-pod-engines'),
       buildPart(doc, 'p', 'escape-pod-status', 'lab-engine-note'),
       buildPart(doc, 'ul', 'escape-pod-missing', 'lab-missing'),
-      buildAzureFlex(doc, 'lab'),
       words(doc, 'p', 'escape-pod-heading', 'headingReplies'),
       buildOptions(doc, 'lab-styles', 'headingReplies'),
       buildPart(doc, 'p', 'escape-pod-status', 'lab-style-note'),
@@ -3792,8 +3685,6 @@
       setSpeedTest,
       memfragsView,
       setMemfrags,
-      azureFlexView,
-      setAzureFlex,
       warmupMessages,
       runWarmup,
       wakeChatFunction,

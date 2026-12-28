@@ -100,8 +100,8 @@ one will work best.
 - **MemFrags, if you have them:** your memory fragments reach every engine,
   with a MemFrags switch in the Lab.
 - **Flex processing, at half price,** on OpenAI and Azure for GPT-5.6 Sol:
-  Ellivien's own "Use Flex processing" works with every Pod route, and
-  **Flex on Azure** does the same for your Azure deployment. See
+  Ellivien's own "Use Flex processing" works with every Pod route, and on
+  Azure too when you allow it. See
   [Flex processing](#flex-processing).
 
 This is fully compatible with the Ellivien OpenAI Companion Portal, in both
@@ -214,19 +214,18 @@ and Flex is sometimes too busy to answer at all. Microsoft offers it on Azure
 too, as a preview. It's always off unless you choose it, and a message is
 never quietly sent at full price instead.
 
-- **OpenAI:** tick Ellivien's **Use Flex processing** (in Display & context;
-  her current portal shows it only for `gpt-5.6-sol`). The
-  Pod uses it for every OpenAI reply, All at once and As it's written, and in
-  the Lab.
-- **Azure:** your deployment must be **GPT-5.6 Sol on Global Standard**.
-  Add `AZURE_OPENAI_FLEX=on` in Netlify, then turn **Flex on Azure** on under
-  the Pod's engine buttons (it shows while Azure answers). It needs
-  Ellivien's current portal, whose "Flex is busy" box it shares. See
-  [`docs/azure.md`](docs/azure.md#optional-flex-processing-half-price).
+There's one choice: tick Ellivien's **Use Flex processing** (in Display &
+context; her current portal shows it only for `gpt-5.6-sol`). It applies to
+whichever engine answers, in main chats and in the Lab, and is saved on each
+device, as hers always is.
 
-Each choice only ever affects its own engine: ticking Ellivien's box never
-changes what Azure charges, and Flex on Azure never changes OpenAI. Both are
-saved on each device separately, as hers is.
+- **OpenAI:** every reply, All at once and As it's written.
+- **Azure:** your deployment must be **GPT-5.6 Sol on Global Standard**, and
+  `AZURE_OPENAI_FLEX=on` must be set in Netlify. Without that setting, a
+  Flex message to Azure is refused with a sentence saying why, never sent at
+  full price: untick the box, or add the setting. See
+  [`docs/azure.md`](docs/azure.md#optional-flex-processing-half-price).
+- **The local model** ignores it.
 
 **When Flex is busy,** nothing is charged, and nothing retries by itself.
 Ellivien's box asks what to do: **Retry Flex** (after the wait OpenAI or
@@ -271,8 +270,9 @@ Two settings from the portal also shape Azure's replies:
   (4,000 if not set). On these models the hidden reasoning counts toward it,
   so if replies come back short or empty at high reasoning effort, raise it.
 
-`AZURE_OPENAI_FLEX=on` offers [Flex on Azure](#flex-processing). Add it only
-for a GPT-5.6 Sol deployment on Global Standard.
+`AZURE_OPENAI_FLEX=on` lets Ellivien's "Use Flex processing" apply to Azure
+too ([Flex processing](#flex-processing)). Add it only for a GPT-5.6 Sol
+deployment on Global Standard.
 
 ## Development
 

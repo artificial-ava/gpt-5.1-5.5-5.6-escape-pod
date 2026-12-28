@@ -82,10 +82,11 @@ On the test site:
     When Flex is busy, her "Flex is busy" box appears, nothing retries by
     itself, and Standard once applies to that message only.
 16. **Flex on Azure:** with `AZURE_OPENAI_FLEX=on`, a GPT-5.6 Sol Global
-    Standard deployment and **Flex on Azure** on, an Azure reply arrives and
-    Azure's metrics show it as Flex; turned off, as Standard. With the
-    setting removed while it's on, Azure messages are refused with a plain
-    sentence and nothing is charged.
+    Standard deployment and Ellivien's **Use Flex processing** ticked, an
+    Azure reply in the Lab says "Azure · Flex" on its speed line; unticked,
+    "Azure · Standard". Without the setting, a Flex message to Azure is
+    refused with a plain sentence and nothing is charged. There's no second
+    Flex switch anywhere.
 
 ## Failure rule
 

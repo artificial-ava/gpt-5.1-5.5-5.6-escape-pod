@@ -1,5 +1,6 @@
-// Flex processing: Ellivien's "Use Flex processing" (OpenAI, from her update
-// of 25 December 2026) and the Pod's "Flex on Azure". Every engine here is
+// Flex processing: Ellivien's "Use Flex processing" (from her update of
+// 25 December 2026), for OpenAI and, where the portal allows it, Azure. One
+// choice for whichever engine answers. Every engine here is
 // fake: no keys, no network. Her rules, which the Pod keeps: Standard unless
 // chosen; never sent at full price instead; Flex being busy (nothing charged)
 // never retries by itself, and her dialog offers Retry Flex, Standard for
@@ -114,7 +115,7 @@ test('OpenAI: Flex only when chosen, built by her own config; Standard is sent a
   assert.equal(ask({ useFlex: true }).service_tier, 'flex');
   assert.equal(ask({ useFlex: false }).service_tier, 'default');
   assert.equal(ask({}).service_tier, 'default');
-  assert.equal(ask({ azureFlex: true }).service_tier, 'default', 'Flex on Azure never changes OpenAI');
+  assert.equal(ask({ azureFlex: true }).service_tier, 'default', 'the old Azure-only field never changes OpenAI');
 });
 
 test('OpenAI: a Flex choice is refused, never sent at full price, when her config can’t do Flex', () => {
@@ -136,20 +137,22 @@ test('OpenAI: a Flex choice is refused, never sent at full price, when her confi
   }
 });
 
-test('Azure: Flex only with Flex on Azure chosen and AZURE_OPENAI_FLEX on; never from her OpenAI choice', () => {
+test('Azure: her one Flex choice applies, when AZURE_OPENAI_FLEX is on; refused, never full price, when it isn’t', () => {
   const target = engines.engineTarget('azure', AZURE_FLEX);
   const ask = (env, choice) => engines.requestBody(target, { messages: MESSAGES, ...choice }, env, portalOf(WITH_FLEX));
-  assert.equal(ask(AZURE_FLEX, { azureFlex: true }).service_tier, 'flex');
-  assert.equal(ask(AZURE_FLEX, { azureFlex: false }).service_tier, undefined);
-  assert.equal(ask(AZURE_FLEX, { useFlex: true }).service_tier, undefined, 'her OpenAI choice never changes Azure');
-  assert.throws(() => ask(AZURE, { azureFlex: true }), { code: 'azure_flex_unsupported', statusCode: 400, engine: 'azure' });
-  assert.throws(() => ask(AZURE_FLEX, { azureFlex: 'yes' }), { code: 'invalid_flex' });
+  assert.equal(ask(AZURE_FLEX, { useFlex: true }).service_tier, 'flex');
+  assert.equal(ask(AZURE_FLEX, { useFlex: false }).service_tier, undefined);
+  assert.equal(ask(AZURE_FLEX, {}).service_tier, undefined);
+  assert.equal(ask(AZURE_FLEX, { azureFlex: true }).service_tier, 'flex', 'the field 1.1.0 test builds sent still works');
+  assert.throws(() => ask(AZURE, { useFlex: true }), { code: 'azure_flex_unsupported', statusCode: 400, engine: 'azure' });
+  assert.equal(ask(AZURE, { useFlex: false }).service_tier, undefined, 'without her choice, AZURE_OPENAI_FLEX doesn’t matter');
+  assert.throws(() => ask(AZURE_FLEX, { useFlex: 'yes' }), { code: 'invalid_flex' });
   // The rest of the request is unchanged.
-  const { service_tier: _, ...rest } = ask(AZURE_FLEX, { azureFlex: true, reasoningEffort: 'max' });
+  const { service_tier: _, ...rest } = ask(AZURE_FLEX, { useFlex: true, reasoningEffort: 'max' });
   assert.deepEqual(rest, ask(AZURE_FLEX, { reasoningEffort: 'max' }));
 });
 
-test('the local model ignores both Flex choices', () => {
+test('the local model ignores the Flex choice', () => {
   const target = engines.engineTarget('local', LOCAL);
   const body = engines.requestBody(target, { messages: MESSAGES, useFlex: true, azureFlex: true }, LOCAL);
   assert.equal(body.service_tier, undefined);
@@ -415,11 +418,11 @@ test('As it’s written (OpenAI through the Pod): Flex busy opens the same dialo
   assert.deepEqual(asked, [1200]);
 });
 
-test('Flex on Azure: sent as Flex when on; busy opens her dialog (found on her page); no quiet backup', async () => {
+test('her one Flex choice on Azure: sent as Flex; busy opens her dialog (found on her page); no quiet backup', async () => {
   const site = portal({ engineId: 'azure', env: { ...AZURE_FLEX, ...BACKUP }, azureFlex: true, engineAnswers: [() => json(429, {}, { 'retry-after': '2' }), () => sse(azureWords('Hi', ' there'))] });
   const { choose, asked } = dialog(['retry']);
-  const { pod } = loadPod({ fetch: site.fetch, storage: fakeStorage({ escapePodAzureFlex: 'on' }), globals: { chooseFlexRetry: choose } });
-  assert.equal(await pod.getReply(replyOptions().options), 'Hi there');
+  const { pod } = loadPod({ fetch: site.fetch, globals: { chooseFlexRetry: choose } });
+  assert.equal(await pod.getReply(replyOptions({ useFlex: true }).options), 'Hi there');
   assert.deepEqual(site.engineCalls.map((c) => [c.url, c.body.service_tier]), [
     ['https://main-region.example/openai/v1/chat/completions', 'flex'],
     ['https://main-region.example/openai/v1/chat/completions', 'flex']
@@ -427,28 +430,30 @@ test('Flex on Azure: sent as Flex when on; busy opens her dialog (found on her p
   assert.deepEqual(asked, [2000]);
 });
 
-test('Flex on Azure, Standard once: that one message gets Standard’s usual retry and backup', async () => {
+test('on Azure, Standard once: that one message gets Standard’s usual retry and backup', async () => {
   const site = portal({ engineId: 'azure', env: { ...AZURE_FLEX, ...BACKUP }, azureFlex: true, engineAnswers: [() => json(429, {}), () => json(503, {}), () => json(503, {}), () => sse(azureWords('From the backup'))] });
-  const { pod } = loadPod({ fetch: site.fetch, storage: fakeStorage({ escapePodAzureFlex: 'on' }), globals: { chooseFlexRetry: dialog(['standard']).choose } });
-  assert.equal(await pod.getReply(replyOptions().options), 'From the backup');
+  const { pod } = loadPod({ fetch: site.fetch, globals: { chooseFlexRetry: dialog(['standard']).choose } });
+  assert.equal(await pod.getReply(replyOptions({ useFlex: true }).options), 'From the backup');
   assert.deepEqual(site.engineCalls.map((c) => c.body.service_tier), ['flex', undefined, undefined, undefined]);
 });
 
-test('Flex on Azure while the portal doesn’t offer it: refused with a plain message, nothing sent to Azure', async () => {
+test('her Flex choice on Azure while the portal doesn’t allow it: refused with a plain message, nothing sent to Azure', async () => {
   const site = portal({ engineId: 'azure', env: AZURE, engineAnswers: [] });
-  const { pod } = loadPod({ fetch: site.fetch, storage: fakeStorage({ escapePodAzureFlex: 'on' }), globals: { chooseFlexRetry: dialog([]).choose } });
-  await assert.rejects(pod.getReply(replyOptions().options), (error) => {
-    assert.equal(pod.errorText(error), 'Flex on Azure isn\'t turned on for this portal, so nothing was sent. Turn Flex on Azure off to use Standard.');
+  const { pod } = loadPod({ fetch: site.fetch, globals: { chooseFlexRetry: dialog([]).choose } });
+  await assert.rejects(pod.getReply(replyOptions({ useFlex: true }).options), (error) => {
+    assert.equal(pod.errorText(error), 'Flex isn\'t turned on for Azure in this portal, so nothing was sent. Turn off “Use Flex processing” to use Standard.');
     return true;
   });
   assert.equal(site.engineCalls.length, 0);
 });
 
-test('each choice stays with its own engine: Flex on Azure never reaches her OpenAI proxy', async () => {
-  const site = portal({ proxyAnswers: [ok()] });
-  const { pod } = loadPod({ fetch: site.fetch, storage: fakeStorage({ escapePodAzureFlex: 'on' }) });
-  await pod.getReply(replyOptions({ useFlex: false }).options);
-  assert.deepEqual(site.proxyCalls[0], { messages: [{ role: 'user', content: 'Hi' }], reasoningEffort: 'medium', verbosity: 'high', useFlex: false });
+test('without her Flex choice, Azure is Standard, and the old Flex on Azure switch is gone', async () => {
+  const site = portal({ engineId: 'azure', env: AZURE_FLEX, azureFlex: true, engineAnswers: [() => sse(azureWords('Standard'))] });
+  // A device that turned on the old switch in a 1.1.0 test build.
+  const { pod } = loadPod({ fetch: site.fetch, storage: fakeStorage({ escapePodAzureFlex: 'on' }), globals: { chooseFlexRetry: dialog([]).choose } });
+  assert.equal(await pod.getReply(replyOptions({ useFlex: false }).options), 'Standard');
+  assert.equal(site.engineCalls[0].body.service_tier, undefined);
+  assert.equal(pod._internals.azureFlexView, undefined);
 });
 
 test('a reply that arrives after you’ve opened another chat is returned (and saved) but not drawn there', async () => {
@@ -466,35 +471,6 @@ test('a reply that arrives after you’ve opened another chat is returned (and s
     assert.equal(container.children.length, 0, `${style}: nothing drawn in the other chat`);
     assert.equal(typing.removed, true);
   }
-});
-
-test('the Flex on Azure switch: shown while Azure answers and Flex is offered; kept visible to turn off if Flex goes away', () => {
-  const view = (status, { on = false, page = true, lab = false } = {}) => {
-    const { pod } = loadPod({ fetch: async () => json(200, {}), storage: fakeStorage(on ? { escapePodAzureFlex: 'on' } : {}), globals: page ? { chooseFlexRetry: async () => 'cancel' } : {} });
-    pod._internals.state.engineStatus = status;
-    return pod._internals.azureFlexView({ lab });
-  };
-  assert.equal(view(null).shown, false, 'not before the status is known');
-  const offered = view(statusOf('azure', true));
-  assert.equal(offered.shown, true);
-  assert.deepEqual(JSON.parse(JSON.stringify(offered.buttons.map((b) => [b.id, b.selected, b.disabled]))), [['off', true, false], ['on', false, false]]);
-  assert.equal(offered.problem, false);
-  assert.equal(view(statusOf('openai', true)).shown, false, 'hidden while OpenAI answers');
-  assert.equal(view(statusOf('azure', false)).shown, false, 'hidden when AZURE_OPENAI_FLEX is off');
-  assert.equal(view(statusOf('azure', true), { page: false }).shown, false, 'hidden on a page from before her Flex update');
-  const gone = view(statusOf('openai', false), { on: true });
-  assert.equal(gone.shown, true);
-  assert.equal(gone.problem, true);
-  assert.match(gone.note, /isn't offered right now/);
-});
-
-test('the switch is saved on this device', () => {
-  const storage = fakeStorage();
-  const { pod } = loadPod({ fetch: async () => json(200, {}), storage, globals: { chooseFlexRetry: async () => 'cancel' } });
-  pod._internals.setAzureFlex(true);
-  assert.equal(storage.map.get('escapePodAzureFlex'), 'on');
-  pod._internals.setAzureFlex(false);
-  assert.equal(storage.map.get('escapePodAzureFlex'), 'off');
 });
 
 test('failures the Pod can’t explain use the page’s own words; Flex failures say to check usage', () => {

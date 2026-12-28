@@ -221,15 +221,16 @@ busy to answer. It works only on a **Global Standard** deployment of
 for the current list of models before you start.
 
 1. In Netlify, add `AZURE_OPENAI_FLEX` with the value `on`, and redeploy.
-2. In the portal, with Azure chosen, turn **Flex on Azure** on under the
-   engine buttons. (It needs Ellivien's current portal, from
-   25 December 2026 on.) Each device chooses for itself.
-3. Send a message. If Azure turns Flex down for your deployment, the portal
-   says so and nothing is charged: check the deployment is Global Standard,
-   or turn Flex on Azure off.
+2. In the portal, tick Ellivien's **Use Flex processing** in Display &
+   context. (It's in her current portal, from 25 December 2026 on, and shows
+   only for `gpt-5.6-sol`.) It's the same box for OpenAI and Azure: it
+   applies to whichever engine answers. Each device chooses for itself.
+3. Send a message with Azure chosen. If Azure turns Flex down for your
+   deployment, the portal says so and nothing is charged: check the
+   deployment is Global Standard, or untick the box.
 4. To check it's really Flex, send one in the Lab with Azure chosen: the
    reply's speed line ends in "Azure · Flex", the tier Azure itself reports.
-   With Flex on Azure off, it says "Azure · Standard".
+   With the box unticked, it says "Azure · Standard".
 
 When Flex is busy, the portal asks before trying again (Retry Flex, Standard
 once at full price, or Cancel), and a Flex message never goes to your backup
