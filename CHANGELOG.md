@@ -11,7 +11,6 @@ Flex processing) to v0.1.5, her current release, as well as with v0.1.3.
   mode on, a reply from OpenAI or Azure shows the tier that answered it, as
   OpenAI or Azure reports it, so you can see Flex was really used. The speed
   test export shows it too.
-
 - **Flex processing with every Pod route.** Ellivien's own **Use Flex
   processing** (OpenAI, `gpt-5.6-sol`) now works with All at once, As it's
   written and the Lab, and Flex being busy opens her own "Flex is busy" box:
