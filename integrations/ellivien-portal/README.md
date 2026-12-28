@@ -159,7 +159,8 @@ on a local copy or an owner-approved preview:
 11. In the current portal: with **Use Flex processing** ticked, an OpenAI
     message is answered as before (OpenAI's usage page shows it as Flex). If
     Flex is busy, Ellivien's "Flex is busy" box appears and nothing retries
-    by itself. With `AZURE_OPENAI_FLEX=on` and Azure chosen, **Flex on
-    Azure** appears under the engine buttons.
+    by itself. With `AZURE_OPENAI_FLEX=on` and Azure chosen, the same box
+    makes Azure replies Flex too (in the Lab, the speed line says "Azure ·
+    Flex"). There's no separate Flex switch under the engine buttons.
 
 The Worker route has its own checks at the end of its file.
