@@ -110,8 +110,8 @@ endorsed by OpenAI or Microsoft.
 
 The Pod is built for the
 [Ellivien OpenAI Companion Portal](https://github.com/ellivien/ellivien-openai-portal)
-and was tested against its release **v0.1.3** (commit `f850e82`) and her
-**current version, from 25 December 2026** (commit `048f8cb`), in both the basic
+and was tested against its releases **v0.1.3** (commit `f850e82`) and her
+**current release, v0.1.5** (commit `bf323af`), in both the basic
 `index.html` and the **Password + KV Sync** version. Both use `gpt-5.6-sol`
 unless you set `OPENAI_MODEL`. The install script recognises which one your
 page is.
