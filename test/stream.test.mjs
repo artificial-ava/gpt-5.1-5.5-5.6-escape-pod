@@ -573,3 +573,37 @@ test('an Azure or local stream that breaks off partway is marked cut off, not fi
   assert.match(done, /event: done/);
   assert.doesNotMatch(done, /cut-off/);
 });
+
+// ── Which tier answered (Flex or Standard) ─────────────────────────────────
+
+test('Azure’s tier goes to the page with done: "flex" for a Flex reply', async () => {
+  const tierChunk = (text, tier, extra = {}) =>
+    `data: ${JSON.stringify({ model: 'test-model', service_tier: tier, choices: [{ delta: { content: text }, ...extra }] })}\n\n`;
+  const { fetcher } = fakeEngine([
+    { parts: [tierChunk('Hi', 'flex'), tierChunk('', 'flex', { finish_reason: 'stop' }), 'data: [DONE]\n\n'] }
+  ]);
+  const out = await collect(
+    createReplyStream({ target: engines.engineTarget('azure', AZURE), body: { ...body, service_tier: 'flex' }, fetcher, ...FAST })
+  );
+  assert.deepEqual(out.events.at(-1), { event: 'done', data: { model: 'test-model', finishReason: 'stop', serviceTier: 'flex' } });
+});
+
+test('OpenAI’s tier comes from its last event, so Standard shows when Flex wasn’t used', async () => {
+  const { fetcher } = fakeEngine([
+    {
+      parts: [
+        ev('response.created', { response: { model: 'gpt-5.6-sol', status: 'in_progress', service_tier: 'auto' } }),
+        ev('response.output_text.delta', { delta: 'Hello' }),
+        ev('response.completed', { response: { model: 'gpt-5.6-sol', status: 'completed', service_tier: 'default' } })
+      ]
+    }
+  ]);
+  const out = await collect((await handleStream(request({ messages: MESSAGES }), openaiOptions(fetcher))).body);
+  assert.equal(out.events.at(-1).data.serviceTier, 'default');
+});
+
+test('no tier reported, no tier sent', async () => {
+  const { fetcher } = fakeEngine([{ parts: openaiWords('Hello') }]);
+  const out = await collect((await handleStream(request({ messages: MESSAGES }), openaiOptions(fetcher))).body);
+  assert.equal('serviceTier' in out.events.at(-1).data, false);
+});

@@ -561,3 +561,23 @@ test('a Lab chat opened just after the password is entered gets the Lab’s cont
   pod.afterRender();
   assert.equal(pod._internals.state.drawnSide, before);
 });
+
+test('a Lab reply from Azure Flex says Flex on its speed line, saved with the reply', async () => {
+  const flexReply = async () =>
+    sse(
+      chunk({ model: 'gpt-5.6-sol', service_tier: 'flex', choices: [{ delta: { content: 'Hello from Flex.' } }] }) +
+        chunk({ service_tier: 'flex', choices: [{ delta: {}, finish_reason: 'stop' }] }) +
+        'data: [DONE]\n\n'
+    );
+  const p = portal({ engines: { azure: flexReply } });
+  await p.pod.refresh();
+  p.pod._internals.saveLabSettings({ engine: 'azure' });
+  p.context.currentThreadId = 'lab1';
+  p.pod.liveMessages([], 10);
+  const { run, container } = replyIn(p, 'lab1');
+  assert.equal(await run(), 'Hello from Flex.');
+  const extras = plain(p.pod.replyExtras());
+  assert.equal(extras.speedTest.tier, 'flex');
+  const line = container.children.find((n) => n.className === 'escape-pod-speed');
+  assert.match(line.textContent, / · Azure · Flex$/);
+});

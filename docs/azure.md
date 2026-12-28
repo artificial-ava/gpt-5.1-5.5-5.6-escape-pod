@@ -227,6 +227,9 @@ for the current list of models before you start.
 3. Send a message. If Azure turns Flex down for your deployment, the portal
    says so and nothing is charged: check the deployment is Global Standard,
    or turn Flex on Azure off.
+4. To check it's really Flex, send one in the Lab with Azure chosen: the
+   reply's speed line ends in "Azure · Flex", the tier Azure itself reports.
+   With Flex on Azure off, it says "Azure · Standard".
 
 When Flex is busy, the portal asks before trying again (Retry Flex, Standard
 once at full price, or Cancel), and a Flex message never goes to your backup

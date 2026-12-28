@@ -2539,6 +2539,7 @@
     let firstWordAt = 0;
     let model = '';
     let timings = null;
+    let serviceTier = '';
     let settingsDropped = [];
 
     const handle = (event) => {
@@ -2560,6 +2561,7 @@
         finished = true;
         if (event.data && event.data.model) model = String(event.data.model);
         if (event.data && event.data.timings) timings = event.data.timings;
+        if (event.data && event.data.serviceTier) serviceTier = String(event.data.serviceTier);
       } else if (event.event === 'cut-off') {
         cutOff = true;
         if (event.data && event.data.flex === true) cutOffFlex = true;
@@ -2615,7 +2617,7 @@
     }
 
     const speedTest = timing
-      ? buildSpeedTest({ sentAt, firstWordAt, doneAt, engine: answeredBy, model, timings, failed: problem ? 'stopped' : cutOff ? 'cut off' : '', dropped: Boolean(state.lastWindow && state.lastWindow.local && state.lastWindow.dropped), settingsDropped })
+      ? buildSpeedTest({ sentAt, firstWordAt, doneAt, engine: answeredBy, model, timings, serviceTier, failed: problem ? 'stopped' : cutOff ? 'cut off' : '', dropped: Boolean(state.lastWindow && state.lastWindow.local && state.lastWindow.dropped), settingsDropped })
       : null;
     // A Lab chat answered by the local model is named after the model on its
     // first reply ("Gemma 4 26B-A4B #2"), as in the portal the Pod came from.
@@ -2666,7 +2668,7 @@
   }
 
   // One reply's numbers, measured from tapping Send.
-  function buildSpeedTest({ sentAt, firstWordAt, doneAt, engine, model, timings, failed, dropped, settingsDropped }) {
+  function buildSpeedTest({ sentAt, firstWordAt, doneAt, engine, model, timings, serviceTier, failed, dropped, settingsDropped }) {
     const local = localNumbers(timings);
     return {
       ...(dropped ? { dropped: true } : {}),
@@ -2675,6 +2677,7 @@
       totalMs: Math.round(doneAt - sentAt),
       ...(engine ? { engine } : {}),
       ...(model ? { model } : {}),
+      ...(tierName(serviceTier) ? { tier: String(serviceTier) } : {}),
       ...(local ? { local } : {}),
       ...(failed ? { failed } : {})
     };
@@ -2721,6 +2724,12 @@
     return parts.join(' ') || 'Local model';
   }
 
+  // The tier OpenAI or Azure says answered: Flex or Standard. Names, so the
+  // same in every language (as in the Flex settings and messages).
+  function tierName(tier) {
+    return { flex: 'Flex', default: 'Standard', priority: 'Priority' }[String(tier || '').toLowerCase()] || '';
+  }
+
   // Which engine answered: the local model by its own name when reported.
   function engineName(speedTest) {
     if (!speedTest) return '';
@@ -2755,6 +2764,7 @@
     else parts.push(t('speedDone', { s: total }));
     const name = engineName(speedTest);
     if (name) parts.push(speedTest.engine === 'local' && name === 'Local model' ? t('engineLocal') : name);
+    if (tierName(speedTest.tier)) parts.push(tierName(speedTest.tier));
     if (speedTest.dropped) parts.push(`↻ ${t('speedDropped')}`);
     const local = formatLocalNumbers(speedTest.local);
     return `⏱ ${parts.join(' · ')}${local ? `\n${local}` : ''}`;
@@ -2882,7 +2892,7 @@
           ? [cell(local.readMs), cell(local.writeMs), count(local.written), writingSpeed(local) === null ? '—' : writingSpeed(local).toFixed(1), count(local.cached), count(local.uncached)]
           : ['—', '—', '—', '—', '—', '—'];
         lines.push(
-          `| ${index + 1} | ${row.message.replace(/\|/g, '\\|')} | ${engineName(s) || '—'} | ${cell(s.firstWordMs)} | ${s.failed ? `${cell(s.totalMs)} (${s.failed})` : cell(s.totalMs)} |${withLocal ? ` ${localCells.join(' | ')} |` : ''}`
+          `| ${index + 1} | ${row.message.replace(/\|/g, '\\|')} | ${engineName(s) ? `${engineName(s)}${tierName(s.tier) ? ` (${tierName(s.tier)})` : ''}` : '—'} | ${cell(s.firstWordMs)} | ${s.failed ? `${cell(s.totalMs)} (${s.failed})` : cell(s.totalMs)} |${withLocal ? ` ${localCells.join(' | ')} |` : ''}`
         );
       });
       const done = timed.filter((row) => !row.speed.failed);

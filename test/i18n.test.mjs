@@ -207,3 +207,14 @@ test('the server sends the details its messages need, so the page can translate 
   const warned = await setting.readEngineSetting({ AUTH_SESSION_SECRET: 'x' });
   assert.equal(warned.warningCode, 'store_not_configured');
 });
+
+test('the speed line says Flex or Standard when OpenAI or Azure reports it, and so does the export', () => {
+  const { pod: p } = pod('it');
+  const { formatSpeedTest, speedTestMarkdown } = p._internals;
+  assert.match(formatSpeedTest({ firstWordMs: 900, totalMs: 3000, engine: 'azure', tier: 'flex' }), / · Azure · Flex$/);
+  assert.match(formatSpeedTest({ firstWordMs: 900, totalMs: 3000, engine: 'openai', tier: 'default' }), / · OpenAI · Standard$/);
+  assert.match(formatSpeedTest({ firstWordMs: 900, totalMs: 3000, engine: 'azure' }), / · Azure$/, 'nothing when not reported');
+  assert.match(formatSpeedTest({ firstWordMs: 900, totalMs: 3000, engine: 'azure', tier: 'something-new' }), / · Azure$/);
+  const thread = { title: 'T', messages: [{ role: 'user', content: 'hi' }, { role: 'assistant', content: 'yo', speedTest: { firstWordMs: 900, totalMs: 3000, engine: 'azure', tier: 'flex' } }] };
+  assert.match(speedTestMarkdown(thread), /\| Azure \(Flex\) \|/);
+});

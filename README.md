@@ -222,6 +222,11 @@ Azure suggests), **Use Standard once at full price** (for that one message;
 the next one is Flex again), or **Cancel**. You're offered up to three
 retries.
 
+**To see that a reply was really Flex,** use the Lab (or turn on speed test
+mode): each reply's speed line names the tier OpenAI or Azure says answered
+it, for example "⏱ First word 3.1 s · done 9.4 s · Azure · Flex", or
+"Standard" when Flex wasn't used. The speed test export shows it too.
+
 **Worth knowing:**
 
 - **Replies still stop at Netlify's 60-second limit,** and Flex is slower,

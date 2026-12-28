@@ -214,6 +214,8 @@ function speedNumbers(timings) {
 function readChatChunk(chunk, state) {
   if (chunk.error) return { problem: chunk };
   if (chunk.model) state.model = String(chunk.model);
+  // Azure says which tier answered ("flex" or "default").
+  if (typeof chunk.service_tier === 'string' && chunk.service_tier) state.serviceTier = chunk.service_tier;
   const choice = Array.isArray(chunk.choices) ? chunk.choices[0] : null;
   if (choice?.finish_reason) state.finishReason = String(choice.finish_reason);
   // llama.cpp sends its own speed numbers with the last chunk.
@@ -226,6 +228,9 @@ function readChatChunk(chunk, state) {
 function readResponsesChunk(chunk, state) {
   const type = String(chunk.type || '');
   if (chunk.response?.model) state.model = String(chunk.response.model);
+  // The tier that answered ("flex" or "default"); the last event has the
+  // final word.
+  if (typeof chunk.response?.service_tier === 'string' && chunk.response.service_tier) state.serviceTier = chunk.response.service_tier;
   switch (type) {
     case 'response.output_text.delta':
     case 'response.refusal.delta':
@@ -366,7 +371,7 @@ function createReplyStream(options) {
     }
     await send(sse('meta', { ...engines.publicMetadata(answered), ...(dropped.length ? { settingsDropped: dropped } : {}) }));
     const reader = answered.protocol === 'responses' ? readResponsesChunk : readChatChunk;
-    const state = { model: '', finishReason: '', ended: false, sawDone: false };
+    const state = { model: '', finishReason: '', ended: false, sawDone: false, serviceTier: '' };
     for await (const chunk of readEvents(response.body, () => (state.sawDone = true))) {
       if (hangingUp) return;
       const step = reader(chunk, state);
@@ -389,7 +394,12 @@ function createReplyStream(options) {
       return;
     }
     await send(
-      sse('done', { model: state.model, finishReason: state.finishReason, ...(state.timings ? { timings: state.timings } : {}) })
+      sse('done', {
+        model: state.model,
+        finishReason: state.finishReason,
+        ...(state.timings ? { timings: state.timings } : {}),
+        ...(state.serviceTier && answered.engine !== 'local' ? { serviceTier: state.serviceTier } : {})
+      })
     );
     await finish();
   }
