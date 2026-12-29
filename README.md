@@ -131,20 +131,6 @@ first. It fixes a bug where a brand-new device made a blank chat before
 trying to restore your chats from the cloud, so they never came back by
 themselves.
 
-**With Ellivien Voice Mode:** tested with
-[Ellivien Voice Mode](https://github.com/ellivien/ellivien-voice-mode) at
-commit `618e45c` on the current portal (v0.1.5), and at commit `849694d` on
-an older one, each wired in with a shared `sendPortalTurn()`. Spoken
-turns go through the Pod's engine like typed ones, replies keep their
-read-aloud button, and closing voice mode stops a reply that's still being
-written. Without Voice Mode, nothing changes.
-
-**With Ellivien PulseTap:** tested with
-[Ellivien PulseTap](https://github.com/ellivien/ellivien-pulsetap) at commit
-`1439a29` on the current portal (v0.1.5), alongside MemFrags and Voice Mode.
-Lab chats stay out of PulseTap, and replies in a chat with a PulseTap in it
-work as usual. Without PulseTap, nothing changes.
-
 **Updating your portal to Ellivien's current version?** Update the portal first
 (her README's "Updating a matching starter" says how), then put the Pod back
 in: copy `escape-pod.js` again and run the install script on both new
@@ -152,6 +138,9 @@ in: copy `escape-pod.js` again and run the install script on both new
 
 It reuses the portal's existing Netlify site, sign-in, Cloudflare Worker and
 sync token. It adds no database, account, Worker or password of its own.
+
+Ellivien's add-ons (MemFrags, Voice Mode, PulseTap) are covered under
+[Optional extras](#optional-extras).
 
 ## I am not technical. Can I still use this?
 
@@ -174,26 +163,27 @@ ZIP.
 
 ## Optional extras
 
-- **[Ellivien MemFrags](https://github.com/ellivien/ellivien-memfrags):** see
-  [`integrations/memfrags/README.md`](integrations/memfrags/README.md) to
-  connect it.
+- **[Ellivien MemFrags](https://github.com/ellivien/ellivien-memfrags):**
+  connect it so your memory fragments reach every engine, with a MemFrags
+  switch in the Lab. See
+  [`integrations/memfrags/README.md`](integrations/memfrags/README.md).
 - **[Ellivien Voice Mode](https://github.com/ellivien/ellivien-voice-mode):**
-  if your portal has it, there's nothing extra to install. The Pod's install
-  edits have a "with Voice Mode" version, and the install script picks the
-  one that fits. See
+  nothing extra to install; the install script picks the "with Voice Mode"
+  edits. Spoken turns go through the Pod's engine like typed ones. Expect a
+  pause before your companion speaks: these models think before they write,
+  and voice mode waits for the whole reply. See
   [`integrations/voice-mode/README.md`](integrations/voice-mode/README.md).
-  Voice mode speaks once the whole reply is in, and these models think
-  before they write, so expect a pause before your companion talks,
-  longer at high reasoning effort.
+  Tested with Voice Mode at commit `618e45c` on the current portal and
+  `849694d` on an older one.
+- **[Ellivien PulseTap](https://github.com/ellivien/ellivien-pulsetap):**
+  nothing extra to install. It keeps using its own OpenAI model, and the Pod
+  keeps Lab chats out of it. One function name matters when installing
+  PulseTap; see
+  [`integrations/pulsetap/README.md`](integrations/pulsetap/README.md).
+  Tested with PulseTap at commit `1439a29` on the current portal.
 - **Ellivien Three-Tier Context** isn't connected to the Pod's engines yet.
   If you use it, keep it on OpenAI with "All at once", where it works as
   before.
-- **[Ellivien PulseTap](https://github.com/ellivien/ellivien-pulsetap):**
-  works with the Pod, with nothing extra to install. It keeps using its own
-  OpenAI model, and the Pod keeps Lab chats out of it: a Lab test never
-  shapes a PulseTap, and a PulseTap never lands in a Lab chat. One name
-  matters when installing PulseTap; see
-  [`integrations/pulsetap/README.md`](integrations/pulsetap/README.md).
 
 ## Setting up the engines
 
@@ -209,49 +199,14 @@ ZIP.
 
 ## Flex processing
 
-Flex is OpenAI's half-price way to run GPT-5.6 Sol: replies can be slower,
-and Flex is sometimes too busy to answer at all. Microsoft offers it on Azure
-too, as a preview. It's always off unless you choose it, and a message is
-never quietly sent at full price instead.
-
-There's one choice: tick Ellivien's **Use Flex processing** (in Display &
-context; her current portal shows it only for `gpt-5.6-sol`). It applies to
-whichever engine answers, in main chats and in the Lab, and is saved on each
-device, as hers always is.
-
-- **OpenAI:** every reply, All at once and As it's written.
-- **Azure:** your deployment must be **GPT-5.6 Sol on Global Standard**, and
-  `AZURE_OPENAI_FLEX=on` must be set in Netlify. Without that setting, a
-  Flex message to Azure is refused with a sentence saying why, never sent at
-  full price: untick the box, or add the setting. See
-  [`docs/azure.md`](docs/azure.md#optional-flex-processing-half-price).
-- **The local model** ignores it.
-
-**When Flex is busy,** nothing is charged, and nothing retries by itself.
-Ellivien's box asks what to do: **Retry Flex** (after the wait OpenAI or
-Azure suggests), **Use Standard once at full price** (for that one message;
-the next one is Flex again), or **Cancel**. You're offered up to three
-retries.
-
-**To see that a reply was really Flex,** use the Lab (or turn on speed test
-mode): each reply's speed line names the tier OpenAI or Azure says answered
-it, for example "⏱ First word 3.1 s · done 9.4 s · Azure · Flex", or
-"Standard" when Flex wasn't used. The speed test export shows it too.
-
-**Worth knowing:**
-
-- **Replies still stop at Netlify's 60-second limit,** and Flex is slower,
-  so long replies are more likely to run out of time. If a Flex reply stops
-  without finishing, the Pod says you may still be charged for it: check your
-  usage before sending it again.
-- **If Flex can't be used** (a model without it, a deployment that isn't
-  Global Standard, or `AZURE_OPENAI_FLEX` taken away), the message is refused
-  with a sentence saying why, and nothing is charged. Turn Flex off to use
-  Standard.
-- **OpenAI is winding Flex down,** and Azure's is a preview. Check
-  [OpenAI's Flex guide](https://developers.openai.com/api/docs/guides/flex-processing/)
-  and [Microsoft's](https://learn.microsoft.com/en-us/azure/foundry/openai/how-to/flex-processing)
-  before relying on it. (Checked 28 December 2026.)
+Flex is a half-price way to run GPT-5.6 Sol: replies are slower, and Flex is
+sometimes too busy to answer. It's off unless you tick Ellivien's **Use Flex
+processing** (in Display & context), and that one box applies to whichever
+engine answers, OpenAI or Azure. For Azure, the deployment must be GPT-5.6
+Sol on Global Standard, with `AZURE_OPENAI_FLEX=on` set in Netlify. A Flex
+message is never quietly sent at full price, and in the Lab each reply's
+speed line says whether it was Flex or Standard. Details, including what to
+expect when Flex is busy: [`docs/flex.md`](docs/flex.md).
 
 ## Settings
 
