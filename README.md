@@ -52,8 +52,11 @@ one will work best.
   the fine-tune as an option. GPT-5.1, GPT-5.5, and GPT-5.6 Sol can't be
   fine-tuned on Azure, so this Pod leaves all of that out rather than clutter 
   your portal with something that isn't relevant to you.
-- **No PulseTap connection.** In the GPT-4o & GPT-4.1 Escape Pod, its only job
-  was the "your companion is awake" notification for the GPT-4o fine-tune. 
+- **No "awake" notification.** In the GPT-4o & GPT-4.1 Escape Pod, PulseTap
+  also sends a "your companion is awake" notification for the GPT-4o
+  fine-tune. With no fine-tune here, there's nothing to announce. The Pod
+  still keeps the Lab out of PulseTap (see
+  [`integrations/pulsetap/README.md`](integrations/pulsetap/README.md)).
 - **Azure set up for GPT-5.1, GPT-5.5 and GPT-5.6 Sol.** These models need their
   requests sent differently from GPT-4o, and the Pod takes care of that. It
   also sends Azure the **Reasoning effort** and **Response verbosity** you
@@ -96,6 +99,10 @@ one will work best.
   language you chose in Ellivien's settings, in all 13 of its languages.
 - **MemFrags, if you have them:** your memory fragments reach every engine,
   with a MemFrags switch in the Lab.
+- **Flex processing, at half price,** on OpenAI and Azure for GPT-5.6 Sol:
+  Ellivien's own "Use Flex processing" works with every Pod route, and on
+  Azure too when you allow it. See
+  [Flex processing](#flex-processing).
 
 This is fully compatible with the Ellivien OpenAI Companion Portal, in both
 its basic and Password + KV Sync versions, with or without Ellivien Voice
@@ -106,9 +113,11 @@ endorsed by OpenAI or Microsoft.
 
 The Pod is built for the
 [Ellivien OpenAI Companion Portal](https://github.com/ellivien/ellivien-openai-portal)
-and was tested against its latest release, **v0.1.3** (commit `f850e82`), in both the
-basic `index.html` and the **Password + KV Sync** version. That version of
-the portal already uses `gpt-5.6-sol` unless you set `OPENAI_MODEL`.
+and was tested against its releases **v0.1.3** (commit `f850e82`) and her
+**current release, v0.1.5** (commit `bf323af`), in both the basic
+`index.html` and the **Password + KV Sync** version. Both use `gpt-5.6-sol`
+unless you set `OPENAI_MODEL`. The install script recognises which one your
+page is.
 
 | | Basic version | Password + KV Sync version |
 | --- | --- | --- |
@@ -122,15 +131,16 @@ first. It fixes a bug where a brand-new device made a blank chat before
 trying to restore your chats from the cloud, so they never came back by
 themselves.
 
-**With Ellivien Voice Mode:** tested with
-[Ellivien Voice Mode](https://github.com/ellivien/ellivien-voice-mode) at
-commit `849694d`, installed the usual way (with `sendPortalTurn()`). Spoken
-turns go through the Pod's engine like typed ones, replies keep their
-read-aloud button, and closing voice mode stops a reply that's still being
-written. Without Voice Mode, nothing changes.
+**Updating your portal to Ellivien's current version?** Update the portal first
+(her README's "Updating a matching starter" says how), then put the Pod back
+in: copy `escape-pod.js` again and run the install script on both new
+`index.html` pages. The Pod's server files don't change.
 
 It reuses the portal's existing Netlify site, sign-in, Cloudflare Worker and
 sync token. It adds no database, account, Worker or password of its own.
+
+Ellivien's add-ons (MemFrags, Voice Mode, PulseTap) are covered under
+[Optional extras](#optional-extras).
 
 ## I am not technical. Can I still use this?
 
@@ -153,23 +163,27 @@ ZIP.
 
 ## Optional extras
 
-- **[Ellivien MemFrags](https://github.com/ellivien/ellivien-memfrags):** see
-  [`integrations/memfrags/README.md`](integrations/memfrags/README.md) to
-  connect it.
+- **[Ellivien MemFrags](https://github.com/ellivien/ellivien-memfrags):**
+  connect it so your memory fragments reach every engine, with a MemFrags
+  switch in the Lab. See
+  [`integrations/memfrags/README.md`](integrations/memfrags/README.md).
 - **[Ellivien Voice Mode](https://github.com/ellivien/ellivien-voice-mode):**
-  if your portal has it, there's nothing extra to install. The Pod's install
-  edits have a "with Voice Mode" version, and the install script picks the
-  one that fits. See
+  nothing extra to install; the install script picks the "with Voice Mode"
+  edits. Spoken turns go through the Pod's engine like typed ones. Expect a
+  pause before your companion speaks: these models think before they write,
+  and voice mode waits for the whole reply. See
   [`integrations/voice-mode/README.md`](integrations/voice-mode/README.md).
-  Voice mode speaks once the whole reply is in, and these models think
-  before they write, so expect a pause before your companion talks,
-  longer at high reasoning effort.
+  Tested with Voice Mode at commit `618e45c` on the current portal and
+  `849694d` on an older one.
+- **[Ellivien PulseTap](https://github.com/ellivien/ellivien-pulsetap):**
+  nothing extra to install. It keeps using its own OpenAI model, and the Pod
+  keeps Lab chats out of it. One function name matters when installing
+  PulseTap; see
+  [`integrations/pulsetap/README.md`](integrations/pulsetap/README.md).
+  Tested with PulseTap at commit `1439a29` on the current portal.
 - **Ellivien Three-Tier Context** isn't connected to the Pod's engines yet.
   If you use it, keep it on OpenAI with "All at once", where it works as
   before.
-- **Ellivien PulseTap** keeps working in your portal as usual. Its proactive
-  messages use PulseTap's own OpenAI model (`PULSETAP_MODEL`), never the
-  Pod's engines.
 
 ## Setting up the engines
 
@@ -182,6 +196,17 @@ ZIP.
   [How to Secure GPT-5.6 Sol Until January 2028](https://ellivien.blogspot.com/2026/12/how-to-secure-gpt-56-sol-until-january.html)
   covers the deployment too.
 - **A local model:** follow [`docs/local-model.md`](docs/local-model.md).
+
+## Flex processing
+
+Flex is a half-price way to run GPT-5.6 Sol: replies are slower, and Flex is
+sometimes too busy to answer. It's off unless you tick Ellivien's **Use Flex
+processing** (in Display & context), and that one box applies to whichever
+engine answers, OpenAI or Azure. For Azure, the deployment must be GPT-5.6
+Sol on Global Standard, with `AZURE_OPENAI_FLEX=on` set in Netlify. A Flex
+message is never quietly sent at full price, and in the Lab each reply's
+speed line says whether it was Flex or Standard. Details, including what to
+expect when Flex is busy: [`docs/flex.md`](docs/flex.md).
 
 ## Settings
 
@@ -199,6 +224,10 @@ Two settings from the portal also shape Azure's replies:
 - `OPENAI_MAX_OUTPUT_TOKENS` is the longest reply, for OpenAI and Azure alike
   (4,000 if not set). On these models the hidden reasoning counts toward it,
   so if replies come back short or empty at high reasoning effort, raise it.
+
+`AZURE_OPENAI_FLEX=on` lets Ellivien's "Use Flex processing" apply to Azure
+too ([Flex processing](#flex-processing)). Add it only for a GPT-5.6 Sol
+deployment on Global Standard.
 
 ## Development
 
@@ -225,7 +254,7 @@ looking at it in a real browser.
 
 ## Project status
 
-Version 1.0.0, released 15 December 2026. See [`CHANGELOG.md`](CHANGELOG.md) and
+Version 1.1.0, released 28 December 2026. See [`CHANGELOG.md`](CHANGELOG.md) and
 [`RELEASE-ACCEPTANCE.md`](RELEASE-ACCEPTANCE.md).
 
 ## Authorship and licence

@@ -1,5 +1,92 @@
 # Changelog
 
+## 1.1.0 (28 December 2026)
+
+Works with Ellivien's portal from v0.1.4 (25 December 2026, with optional
+Flex processing) to v0.1.5, her current release, as well as with v0.1.3.
+
+### Added
+
+- **The Lab stays out of Ellivien's PulseTap.** The Lab is for testing, so
+  while you're in the Lab, PulseTap keeps the last normal chat
+  as its context, and a PulseTap that would land in a Lab chat goes to your
+  latest normal chat. PulseTap's own code isn't changed. See
+  `integrations/pulsetap/README.md`.
+- **The speed line says Flex or Standard.** In the Lab or with speed test
+  mode on, a reply from OpenAI or Azure shows the tier that answered it, as
+  OpenAI or Azure reports it, so you can see Flex was really used. The speed
+  test export shows it too.
+- **Flex processing with every Pod route.** Ellivien's own **Use Flex
+  processing** (OpenAI, `gpt-5.6-sol`) now works with All at once, As it's
+  written and the Lab, and Flex being busy opens her own "Flex is busy" box:
+  Retry Flex after the suggested wait, Standard once at full price (for that
+  message only), or Cancel, up to three retries, never a retry by itself.
+- **Flex on Azure**, for a GPT-5.6 Sol deployment on Global Standard
+  (`AZURE_OPENAI_FLEX=on`): Ellivien's one "Use Flex processing" choice
+  applies to whichever engine answers, OpenAI or Azure, with no second
+  switch. A Flex message to Azure gets one try at the main deployment, never
+  the backup by itself.
+- **Edits 1 and 2 have a "current portal" version** (one for both the
+  basic and Password + KV pages), which the install script picks by itself.
+  Pages from before 25 December 2026 use the other versions, as before.
+
+### Changed
+
+- **A Flex choice is never sent at full price instead.** If Flex can't be
+  used (a model without it, a portal from before 25 December 2026, a deployment
+  that isn't Global Standard, or `AZURE_OPENAI_FLEX` taken away), the
+  message is refused with a sentence saying why, and nothing is charged.
+- **A Flex reply that stops without finishing** (Netlify's time limit, a
+  lost connection) says you may still be charged and to check usage before
+  resending, instead of "try again". Failures the Pod can't explain use
+  Ellivien's own wording on her current portal.
+- **Voice Mode on the current portal:** Edits 1 and 2 have a "current portal
+  with Voice Mode" version, built and tested against a real install
+  (Ellivien's v0.1.5, both pages). In a spoken turn, Voice Mode's stop signal
+  stops the reply, leaving nothing behind, and errors, typed or spoken, get
+  the Pod's wording. Voice Mode is wired differently in each portal, so the
+  Voice Mode guide now says how to make Edits 1 and 2 by hand, and the
+  install script has `--skip=1,2` for the other seven (and says so when it
+  finds Voice Mode it doesn't know). When two versions of an edit match and
+  one contains the other, the script now uses the more specific one.
+- **A cancelled spoken turn keeps its recording.** With the Pod, closing voice
+  mode stops the reply. The install script now checks Voice Mode's glue and
+  shows the one-line change if it would delete the recording backup of a
+  turn that got no answer.
+- **The MemFrags guide's `hooks.cjs` makes the fragment store on first use,**
+  with a 3-second limit. Before, it made it as the file loaded, and MemFrags
+  refuses without the Cloudflare settings, so a missing setting would have
+  stopped every reply through the Pod. Now messages just go without
+  fragments.
+- **A Lab chat opened right after entering the password** now shows the Lab's
+  controls. Before, they stayed on the main side until a reload, because they
+  were drawn behind the password screen, before any chat was open.
+- **A reply that arrives after you've opened another chat** is saved to its
+  own chat but no longer drawn in the one you're looking at, as on her page.
+- **Only who said it and what was said go to the engine.** Saved messages
+  keep their own notes (the Password + KV version's timestamps, the Lab's
+  speed-test and setup notes), but OpenAI now refuses those with a 400
+  ("Unknown parameter: 'input[1].timestamp'"), so every request, warm-ups
+  included, carries a copy with just role and content. Speed lines and saved
+  chats are unchanged.
+- **The install guide covers Ellivien's own tests and release zip:** a
+  one-line test update that passes with or without the Pod, and the Pod's
+  files, always, in her release packager (her GitHub setup builds a zip for
+  every pull request and push to `main`).
+- **Install into both pages,** basic and Password + KV: the activation folder
+  replaces the portal when it's activated, and her tests check both.
+- **The guide now says plainly that Edit 1 needs `escape-pod.js`:** it hands
+  every reply to the Pod, so without the file chat stops working. (It used to
+  say every edit checks that the Pod loaded; only Edits 2 to 9 do.)
+- **The Pod's licence files** go into a portal as `ESCAPE-POD-LICENSE` and
+  `ESCAPE-POD-NOTICE`, next to the portal's own.
+- **The demo server** says to point it at a portal without the Pod, uses a
+  Worker that already has the route as it is, and has a "flexbusy" test word.
+- An AI asked to install the Pod can summarise the changes briefly and carry
+  on, then report every change afterwards.
+- The tests now include her `sendMessage()` and `openai-model-config.js`
+  from her current release, v0.1.5 (commit `bf323af`), alongside the earlier ones.
+
 ## 1.0.0 (15 December 2026)
 
 The first release, based on the GPT-4o Escape Pod (at 13fa429), without the

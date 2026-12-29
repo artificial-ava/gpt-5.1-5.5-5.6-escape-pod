@@ -19,6 +19,16 @@
  *   - "local":    an OpenAI-compatible model server on your own computer
  *                 (for example llama.cpp behind a tunnel). One try, no backup.
  *
+ * Flex processing (half price, slower, sometimes busy) is chosen per message
+ * by the page: `useFlex` is Ellivien's own "Use Flex processing" (GPT-5.6
+ * Sol). It applies to whichever engine answers: OpenAI, or Azure when the
+ * portal allows Flex there (a GPT-5.6 Sol deployment on Global Standard, with
+ * AZURE_OPENAI_FLEX=on). The local model ignores it. (`azureFlex`, sent by
+ * Pod 1.1.0 test builds, is still read as the same choice for Azure.) A Flex
+ * request gets one try, never a quiet retry or
+ * backup, and is never sent at full price instead: if Flex can't be used, the
+ * message is refused with a clear reason.
+ *
  * Rules:
  *   - Never switches engine or model on its own. A missing setting or a
  *     failing engine is a clear error, never a quiet answer from elsewhere.
@@ -41,6 +51,10 @@ const AZURE_TIMEOUT_MS = 30000;
 // A local model can take a while to read a long prompt before its first word.
 const LOCAL_TIMEOUT_MS = 60000;
 const RETRY_DELAY_MS = 800;
+// A Flex reply can take longer to start. Its request waits past the stream's
+// own 56-second deadline (stream.cjs), so that deadline's plain "took too
+// long" message is the one shown, not "couldn't be reached".
+const FLEX_TIMEOUT_MS = 58000;
 // "Busy or temporarily broken": worth one more try, then the backup.
 const RETRYABLE_STATUSES = new Set([408, 429, 500, 502, 503, 504]);
 
@@ -162,6 +176,28 @@ function maxOutputTokens(env = process.env) {
   return Math.min(Math.max(parsed, 64), 128000);
 }
 
+// ── Flex processing ────────────────────────────────────────────────────────
+
+// Ellivien's Flex choice applies to Azure only when the portal's owner says
+// the Azure deployment can take it: GPT-5.6 Sol (or another model on
+// Microsoft's Flex list) on a Global Standard deployment.
+function azureFlexEnabled(env = process.env) {
+  return /^(on|true|yes|1)$/i.test(setting(env, 'AZURE_OPENAI_FLEX'));
+}
+
+// One of the page's Flex choices: left out means Standard; anything but
+// true or false is refused, as Ellivien's own proxy does.
+function flexChoice(payload, field) {
+  const value = payload[field];
+  if (value === undefined) return false;
+  if (typeof value !== 'boolean') throw new EngineError('invalid_flex', 'Invalid Flex selection', 400);
+  return value;
+}
+
+function isFlexBody(body) {
+  return Boolean(body) && body.service_tier === 'flex';
+}
+
 function hostOf(url) {
   try {
     return new URL(url).host;
@@ -186,6 +222,7 @@ function publicStatus(env = process.env) {
       deployment: azure.deployment,
       host: hostOf(azure.endpoint),
       missing: azure.missing,
+      flex: azure.configured && azureFlexEnabled(env),
       backup: backup.configured
         ? { configured: true, deployment: backup.deployment, host: hostOf(backup.endpoint) }
         : { configured: false }
@@ -202,13 +239,24 @@ function publicStatus(env = process.env) {
 
 // ── Building a request ─────────────────────────────────────────────────────
 
+// Saved messages can carry the portal's own notes: Ellivien's Password + KV
+// page adds a timestamp, and the Lab adds speed-test and setup notes. Models
+// take only who said it and what was said (OpenAI refuses anything else), so
+// every request gets a copy with just role and content. The saved chat keeps
+// its notes.
+function providerMessages(messages) {
+  return messages.map((message) =>
+    message && typeof message === 'object' ? { role: message.role, content: message.content } : message
+  );
+}
+
 // The portal sends [{ role, content }, …]. Returns the local model's Chat
 // Completions body (Azure's is azureBody, below).
 function chatBody(messages, env = process.env) {
   if (!Array.isArray(messages)) {
     throw new EngineError('invalid_messages', 'messages must be an array', 400);
   }
-  return { messages, max_tokens: maxOutputTokens(env) };
+  return { messages: providerMessages(messages), max_tokens: maxOutputTokens(env) };
 }
 
 // The request for one message. OpenAI's is built by the portal's own
@@ -230,13 +278,43 @@ function requestBody(target, payload = {}, env = process.env, deps = {}) {
   if (!Array.isArray(payload.messages)) {
     throw new EngineError('invalid_messages', 'messages must be an array', 400);
   }
-  if (target.engine === 'azure') return azureBody(payload, env, deps);
+  payload = { ...payload, messages: providerMessages(payload.messages) };
+  const useFlex = flexChoice(payload, 'useFlex');
+  const azureFlex = flexChoice(payload, 'azureFlex');
+  if (target.engine === 'azure') {
+    const body = azureBody(payload, env, deps);
+    if (useFlex || azureFlex) {
+      if (!azureFlexEnabled(env)) {
+        throw new EngineError(
+          'azure_flex_unsupported',
+          "Flex isn't turned on for Azure in this portal (AZURE_OPENAI_FLEX), so nothing was sent. Untick “Use Flex processing” to use Standard.",
+          400,
+          'azure'
+        );
+      }
+      body.service_tier = 'flex';
+    }
+    return body;
+  }
   if (target.engine !== 'openai') return chatBody(payload.messages, env);
-  const build = deps.buildResponseRequest || loadPortalModelConfig().buildResponseRequest;
-  return build(
-    { messages: payload.messages, reasoningEffort: payload.reasoningEffort, verbosity: payload.verbosity },
-    env
-  );
+  const portal = deps.buildResponseRequest ? null : loadPortalModelConfig();
+  const build = deps.buildResponseRequest || portal.buildResponseRequest;
+  const request = { messages: payload.messages, reasoningEffort: payload.reasoningEffort, verbosity: payload.verbosity };
+  if (!useFlex) return build(request, env);
+  // Only a portal whose own openai-model-config.js offers Flex for its model
+  // (Ellivien's update of 25 December 2026, with GPT-5.6 Sol) gets a Flex
+  // request. An older one would quietly send it at full price.
+  const readConfig = deps.getModelConfig || (portal && portal.getModelConfig);
+  const config = typeof readConfig === 'function' ? readConfig(env) : null;
+  if (!config || config.supportsFlex !== true) {
+    throw new EngineError(
+      'openai_flex_unsupported',
+      "This portal's OpenAI model can't use Flex, so nothing was sent. Turn off Use Flex processing in Display & context to use Standard.",
+      400,
+      'openai'
+    );
+  }
+  return build({ ...request, useFlex: true }, env);
 }
 
 // Azure's body. GPT-5.5 and GPT-5.6 Sol take max_completion_tokens (the cap
@@ -447,7 +525,10 @@ async function sendChat(target, firstBody, options = {}) {
     }
   }
 
-  const attempts = [target, target, ...(target.backup ? [target.backup] : [])];
+  // A Flex request gets one try at the main deployment: Flex's own "busy"
+  // goes back to the person, who chooses whether to try again.
+  const flex = isFlexBody(body);
+  const attempts = flex ? [target] : [target, target, ...(target.backup ? [target.backup] : [])];
   let lastResponse = null;
   let lastTarget = target;
   let lastError = null;
@@ -461,7 +542,7 @@ async function sendChat(target, firstBody, options = {}) {
       const response = await fetcher(
         current.url,
         requestInit(current, body, options.signal),
-        options.timeoutMs || current.timeoutMs
+        options.timeoutMs || (flex ? FLEX_TIMEOUT_MS : current.timeoutMs)
       );
       const refused = current.engine === 'azure' && response.status === 400 ? await refusedSettings(response, body) : [];
       if (refused.length) {
@@ -556,6 +637,9 @@ module.exports = {
   azureBackupConfig,
   localConfig,
   maxOutputTokens,
+  providerMessages,
+  azureFlexEnabled,
+  isFlexBody,
   publicStatus,
   chatBody,
   azureBody,

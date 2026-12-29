@@ -527,3 +527,57 @@ test('with no main chat at all, a fresh device stays on the Lab chat it restored
   await new Promise((resolve) => setTimeout(resolve, 5));
   assert.equal(context.currentThreadId, 'lab1');
 });
+
+test('a Lab chat opened just after the password is entered gets the Lab’s controls', async () => {
+  // Behind the password screen: the page has no chat open yet, so the
+  // controls are drawn for the main side.
+  const context = {
+    console,
+    setTimeout,
+    clearTimeout,
+    TextDecoder,
+    Date,
+    Math,
+    localStorage: fakeStorage({ escapePodSide: 'lab' }),
+    fetch: async () => json(200, status('azure')),
+    threads: {},
+    currentThreadId: null
+  };
+  vm.runInNewContext(SCRIPT, context);
+  const pod = context.EscapePod;
+  await pod.refresh();
+  assert.equal(pod._internals.state.drawnSide, 'main');
+  // The password goes in, and her page opens the last chat: a Lab chat.
+  context.threads = {
+    main1: { id: 'main1', title: 'Main', messages: [], updated: 1 },
+    lab1: { id: 'lab1', title: 'Lab chat', lab: true, messages: [], updated: 2 }
+  };
+  context.currentThreadId = 'lab1';
+  pod.afterRender();
+  assert.equal(pod.inLab(), true);
+  assert.equal(pod._internals.state.drawnSide, 'lab', 'the controls are drawn again, for the Lab');
+  // Drawing the same chat again doesn't redraw them for nothing.
+  const before = pod._internals.state.drawnSide;
+  pod.afterRender();
+  assert.equal(pod._internals.state.drawnSide, before);
+});
+
+test('a Lab reply from Azure Flex says Flex on its speed line, saved with the reply', async () => {
+  const flexReply = async () =>
+    sse(
+      chunk({ model: 'gpt-5.6-sol', service_tier: 'flex', choices: [{ delta: { content: 'Hello from Flex.' } }] }) +
+        chunk({ service_tier: 'flex', choices: [{ delta: {}, finish_reason: 'stop' }] }) +
+        'data: [DONE]\n\n'
+    );
+  const p = portal({ engines: { azure: flexReply } });
+  await p.pod.refresh();
+  p.pod._internals.saveLabSettings({ engine: 'azure' });
+  p.context.currentThreadId = 'lab1';
+  p.pod.liveMessages([], 10);
+  const { run, container } = replyIn(p, 'lab1');
+  assert.equal(await run(), 'Hello from Flex.');
+  const extras = plain(p.pod.replyExtras());
+  assert.equal(extras.speedTest.tier, 'flex');
+  const line = container.children.find((n) => n.className === 'escape-pod-speed');
+  assert.match(line.textContent, / · Azure · Flex$/);
+});

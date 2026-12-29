@@ -10,7 +10,12 @@
  *   event: done      { model, finishReason, timings? }      the reply is complete
  *                    (timings: llama.cpp's own speed numbers, when it sends them)
  *   event: cut-off   true                                   stopped partway (time limit)
+ *                    ({ flex: true } for a Flex request)
  *   event: pod-error { error, errorCode, status, engine }   failed before any words
+ *                    A Flex request's failures also say flex: true, and Flex
+ *                    being busy says flexCapacity: true and retryMs (the
+ *                    engine's suggested wait, or null): nothing was charged,
+ *                    and the page asks whether to try again.
  *   : still reading                                         a comment; browsers skip it
  *
  * Azure and local models answer in the Chat Completions
@@ -52,6 +57,53 @@ const LABELS = Object.freeze({
   azure: 'Azure',
   local: 'The local model'
 });
+
+// How long the engine asks to wait before trying Flex again, in ms (null if
+// it doesn't say): retry-after-ms first, then retry-after (seconds or a date).
+function retryAfterMs(headers) {
+  const read = (name) => String((headers && typeof headers.get === 'function' && headers.get(name)) || '').trim();
+  const ms = read('retry-after-ms');
+  if (/^\d+$/.test(ms) && Number.isSafeInteger(Number(ms))) return Number(ms);
+  const after = read('retry-after');
+  if (!after) return null;
+  if (/^\d+$/.test(after)) return Number(after) * 1000;
+  const at = Date.parse(after);
+  return Number.isFinite(at) ? Math.max(0, at - Date.now()) : null;
+}
+
+// Flex is busy: OpenAI says so with its flex_unavailable code. Azure doesn't
+// name its code, so any 429 to a Flex request counts (Microsoft: a request
+// turned away for capacity isn't billed).
+function flexBusy(target, status, data) {
+  if (status !== 429) return false;
+  if (target.engine === 'azure') return true;
+  return target.engine === 'openai' && data?.error?.code === 'flex_unavailable';
+}
+
+function flexBusyPayload(target, headers) {
+  const label = LABELS[target.engine] || 'The engine';
+  return {
+    error: `${label}'s Flex processing is busy right now. This attempt was free.`,
+    errorCode: 'flex_busy',
+    status: 429,
+    engine: target.engine,
+    flexCapacity: true,
+    retryMs: retryAfterMs(headers)
+  };
+}
+
+// Azure turning down a Flex request outright (400): its deployment or model
+// can't use Flex. Nothing was charged.
+function azureFlexRefusedPayload(data) {
+  const detail = providerMessage('azure', data);
+  return {
+    error: `Azure turned down Flex for this deployment${detail ? `: ${detail}` : ''}. Flex on Azure needs GPT-5.6 Sol on a Global Standard deployment. Untick “Use Flex processing” to use Standard.`,
+    errorCode: 'azure_flex_refused',
+    status: 400,
+    engine: 'azure',
+    ...(detail ? { params: { detail } } : {})
+  };
+}
 
 function sse(event, data) {
   const line = `data: ${JSON.stringify(data)}\n\n`;
@@ -162,6 +214,8 @@ function speedNumbers(timings) {
 function readChatChunk(chunk, state) {
   if (chunk.error) return { problem: chunk };
   if (chunk.model) state.model = String(chunk.model);
+  // Azure says which tier answered ("flex" or "default").
+  if (typeof chunk.service_tier === 'string' && chunk.service_tier) state.serviceTier = chunk.service_tier;
   const choice = Array.isArray(chunk.choices) ? chunk.choices[0] : null;
   if (choice?.finish_reason) state.finishReason = String(choice.finish_reason);
   // llama.cpp sends its own speed numbers with the last chunk.
@@ -174,6 +228,9 @@ function readChatChunk(chunk, state) {
 function readResponsesChunk(chunk, state) {
   const type = String(chunk.type || '');
   if (chunk.response?.model) state.model = String(chunk.response.model);
+  // The tier that answered ("flex" or "default"); the last event has the
+  // final word.
+  if (typeof chunk.response?.service_tier === 'string' && chunk.response.service_tier) state.serviceTier = chunk.response.service_tier;
   switch (type) {
     case 'response.output_text.delta':
     case 'response.refusal.delta':
@@ -219,6 +276,8 @@ function readResponsesChunk(chunk, state) {
  */
 function createReplyStream(options) {
   const { target, body, signal } = options;
+  const flex = engines.isFlexBody(body);
+  const marked = (payload) => (flex ? { ...payload, flex: true } : payload);
   const pingMs = options.pingMs ?? PING_MS;
   const deadlineMs = options.deadlineMs ?? DEADLINE_MS;
   const startedAtMs = options.startedAtMs ?? Date.now();
@@ -260,10 +319,11 @@ function createReplyStream(options) {
     clearInterval(ping);
     clearTimeout(deadline);
     try {
-      if (timedOut && !wordsStarted) await send(sse('pod-error', TIMEOUT_PAYLOAD));
-      else if (timedOut) await send(sse('cut-off', true));
-      else if (problem && !wordsStarted) await send(sse('pod-error', problem));
-      else if (problem) await send(sse('cut-off', true));
+      const cutOff = flex ? { flex: true } : true;
+      if (timedOut && !wordsStarted) await send(sse('pod-error', marked(TIMEOUT_PAYLOAD)));
+      else if (timedOut) await send(sse('cut-off', cutOff));
+      else if (problem && !wordsStarted) await send(sse('pod-error', marked(problem)));
+      else if (problem) await send(sse('cut-off', cutOff));
       await raw.close();
     } catch {
       try {
@@ -304,12 +364,14 @@ function createReplyStream(options) {
     }
     if (!response.ok) {
       const data = await response.json().catch(() => ({}));
-      await finish(errorPayload(response.status, data, answered));
+      if (flex && flexBusy(answered, response.status, data)) await finish(flexBusyPayload(answered, response.headers));
+      else if (flex && answered.engine === 'azure' && response.status === 400) await finish(azureFlexRefusedPayload(data));
+      else await finish(errorPayload(response.status, data, answered));
       return;
     }
     await send(sse('meta', { ...engines.publicMetadata(answered), ...(dropped.length ? { settingsDropped: dropped } : {}) }));
     const reader = answered.protocol === 'responses' ? readResponsesChunk : readChatChunk;
-    const state = { model: '', finishReason: '', ended: false, sawDone: false };
+    const state = { model: '', finishReason: '', ended: false, sawDone: false, serviceTier: '' };
     for await (const chunk of readEvents(response.body, () => (state.sawDone = true))) {
       if (hangingUp) return;
       const step = reader(chunk, state);
@@ -332,7 +394,12 @@ function createReplyStream(options) {
       return;
     }
     await send(
-      sse('done', { model: state.model, finishReason: state.finishReason, ...(state.timings ? { timings: state.timings } : {}) })
+      sse('done', {
+        model: state.model,
+        finishReason: state.finishReason,
+        ...(state.timings ? { timings: state.timings } : {}),
+        ...(state.serviceTier && answered.engine !== 'local' ? { serviceTier: state.serviceTier } : {})
+      })
     );
     await finish();
   }
@@ -346,4 +413,4 @@ function createReplyStream(options) {
   return readable;
 }
 
-module.exports = { createReplyStream, readEvents, errorPayload, PING_MS, DEADLINE_MS };
+module.exports = { createReplyStream, readEvents, errorPayload, retryAfterMs, PING_MS, DEADLINE_MS };
